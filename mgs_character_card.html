@@ -4982,7 +4982,10 @@ function setupDropzone(container) {
     dzInternalRemove = true;
     try { dz.removeFile(f); } finally { dzInternalRemove = false; }
   }
-  dz.on('addedfile', file => {
+  dz.on('addedfile', async file => {
+    // A PNG downloaded from this page carries its card: offer to restore it instead of cropping it as a photo.
+    const saved = await readCardFromPngFile(file);
+    if (saved) { dzRemove(file); offerCardRestore(saved); return; }
     const reader = new FileReader();
     reader.onload = e => {
       openCropper(e.target.result, file.type,
@@ -5008,38 +5011,100 @@ function setupDropzone(container) {
 
 // ---------- memory cards (several named designs kept in this browser) ----------
 // Only offered in the debug menu (green editor theme) for now; see the MemoryCardSection() line in the editor dialog.
-// "Save to Memory Card" keeps a named copy of the card in localStorage so people can come back later, load it, and keep
+// "Save to Memory Card" keeps a named copy of the card in this browser (IndexedDB) so people can come back later, load it, and keep
 // making more cards without losing any design. Nothing leaves the device and no file is downloaded.
-const MEMORY_KEY = 'mgsCharacterCard:memoryCards:v1';
+// The list of saved cards lives in IndexedDB (the same database the photos use, under its own key), so it is not held
+// to localStorage's ~5 MB limit. A list left in localStorage by an older version is moved over once; if IndexedDB
+// can't be used at all (some private-browsing modes) the list stays in localStorage as before.
+const MEMORY_KEY = 'mgsCharacterCard:memoryCards:v1';   // the old localStorage home of the list
+const MEMORY_IDB_KEY = 'memoryCards:v1';                // where the list lives now (key in the IndexedDB store)
 const MEMORY_MAX_CARDS = 30;
 const MEMORY_NAME_MAX = 40;
 
-function readMemoryCards() {
+const cleanMemoryList = arr => (Array.isArray(arr)
+  ? arr.filter(c => c && typeof c.id === 'string' && typeof c.name === 'string' && c.data && typeof c.data === 'object')
+  : []);
+function readMemoryCardsLocal() {
   try {
     const raw = localStorage.getItem(MEMORY_KEY);
-    if (!raw) return [];
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr)
-      ? arr.filter(c => c && typeof c.id === 'string' && typeof c.name === 'string' && c.data && typeof c.data === 'object')
-      : [];
+    return raw ? cleanMemoryList(JSON.parse(raw)) : [];
   } catch (err) {
     return [];
   }
 }
-function writeMemoryCards(list) {
+let memoryUseLocal = false;   // true if IndexedDB can't be used: the list is then kept in localStorage
+async function readMemoryCardsStored() {
+  if (!memoryUseLocal) {
+    try {
+      const stored = await photoGet(MEMORY_IDB_KEY);
+      if (Array.isArray(stored)) return cleanMemoryList(stored);
+      // Nothing in IndexedDB yet: take over the list an older version kept in localStorage.
+      const legacy = readMemoryCardsLocal();
+      if (legacy.length) {
+        await photoPut(MEMORY_IDB_KEY, legacy);
+        const check = await photoGet(MEMORY_IDB_KEY);
+        if (Array.isArray(check) && check.length === legacy.length) {
+          try { localStorage.removeItem(MEMORY_KEY); } catch (err) { /* leaving the old copy is harmless */ }
+        }
+      }
+      return legacy;
+    } catch (err) {
+      console.warn('IndexedDB is unavailable; the Memory Card list will be kept in localStorage:', err);
+      memoryUseLocal = true;
+    }
+  }
+  return readMemoryCardsLocal();
+}
+async function writeMemoryCardsStored(list) {
+  if (!memoryUseLocal) {
+    try { await photoPut(MEMORY_IDB_KEY, list); return true; }
+    catch (err) { console.warn('Could not write the Memory Card list to IndexedDB:', err); return false; }
+  }
   try { localStorage.setItem(MEMORY_KEY, JSON.stringify(list)); return true; } catch (err) { return false; }
 }
 
-const memoryCards = van.state(readMemoryCards());
+const memoryCards = van.state([]);
+const memoryLoaded = van.state(false);   // false until the saved list has been read
 const memoryName = van.state('');
 const memoryStatus = van.state({ text: '', error: false });
 const setMemoryStatus = (text, error) => { memoryStatus.val = { text, error: !!error }; };
+
+// Every read-change-write of the list goes through this queue, and each one reads the list fresh first, so two
+// quick saves (or two tabs) can't overwrite each other. build(list) returns the new list, or null to change nothing.
+let memoryQueue = Promise.resolve();
+function memoryUpdate(build) {
+  const run = memoryQueue.then(async () => {
+    const list = await readMemoryCardsStored();
+    const next = build(list);
+    if (!next) { memoryCards.val = list; memoryLoaded.val = true; return { ok: true, list }; }
+    const ok = await writeMemoryCardsStored(next);
+    if (ok) { memoryCards.val = next; memoryAnnounce(); }
+    memoryLoaded.val = true;
+    return { ok, list: ok ? next : list };
+  });
+  memoryQueue = run.then(() => {}, () => {});
+  return run;
+}
+function refreshMemoryCards() {
+  memoryQueue = memoryQueue.then(async () => {
+    memoryCards.val = await readMemoryCardsStored();
+    memoryLoaded.val = true;
+  }).catch(err => { console.warn('Could not read the Memory Card list:', err); memoryLoaded.val = true; });
+}
 // Keep the list right if another tab of the tool saves or deletes a card.
-window.addEventListener('storage', e => { if (e.key === MEMORY_KEY) memoryCards.val = readMemoryCards(); });
+let memoryChannel = null;
+try {
+  memoryChannel = new BroadcastChannel('mgsCharacterCard-memory');
+  memoryChannel.onmessage = () => refreshMemoryCards();
+} catch (err) { memoryChannel = null; }
+function memoryAnnounce() { try { if (memoryChannel) memoryChannel.postMessage('changed'); } catch (err) { /* other tabs refresh next time */ } }
+window.addEventListener('storage', e => { if (e.key === MEMORY_KEY) refreshMemoryCards(); });
+refreshMemoryCards();
 
 function saveToMemoryCard() {
+  if (!memoryLoaded.val) { setMemoryStatus('Still loading your saved cards. Try again in a moment.', true); return; }
   const name = (memoryName.val.trim() || codename.val.trim() || 'Untitled Card').slice(0, MEMORY_NAME_MAX);
-  const list = readMemoryCards();
+  const list = memoryCards.val;
   const at = list.findIndex(c => c.name.toLowerCase() === name.toLowerCase());
   if (at < 0 && list.length >= MEMORY_MAX_CARDS) {
     setMemoryStatus('Your Memory Card is full (' + MEMORY_MAX_CARDS + ' cards). Delete one to make room.', true);
@@ -5063,22 +5128,29 @@ async function finishSaveToMemoryCard(name, id, data, photo) {
   if (photoStored) data.profileImg = null;
   const entry = { id, name, savedAt: Date.now(), data };
   if (photoStored) entry.photoStored = true;
-  // Read the list again: another tab may have changed it while the photo was being written.
-  const list = readMemoryCards();
-  const at = list.findIndex(c => c.id === id);
-  const discardPhoto = () => { if (photoStored && at < 0) photoDelete(memoryPhotoKey(id)).catch(() => {}); };
-  if (at < 0 && list.length >= MEMORY_MAX_CARDS) {
+  let existed = false, full = false;
+  // The list is read again inside the queue: another tab may have changed it while the photo was being written.
+  const build = e => list => {
+    const at = list.findIndex(c => c.id === id);
+    existed = at >= 0;
+    full = at < 0 && list.length >= MEMORY_MAX_CARDS;
+    if (full) return null;
+    return at >= 0 ? list.map((c, i) => (i === at ? e : c)) : [...list, e];
+  };
+  const discardPhoto = () => { if (photoStored && !existed) photoDelete(memoryPhotoKey(id)).catch(() => {}); };
+  let res = await memoryUpdate(build(entry));
+  if (full) {
     discardPhoto();
     setMemoryStatus('Your Memory Card is full (' + MEMORY_MAX_CARDS + ' cards). Delete one to make room.', true);
     return;
   }
-  const build = e => (at >= 0 ? list.map((c, i) => (i === at ? e : c)) : [...list, e]);
   let note = '';
-  if (!writeMemoryCards(build(entry))) {
+  if (!res.ok) {
     // Only when IndexedDB could not take the photo is it still inside the card data; try again without it.
     if (photo && !photoStored) {
       entry.data = { ...entry.data, profileImg: null };
-      if (!writeMemoryCards(build(entry))) {
+      res = await memoryUpdate(build(entry));
+      if (!res.ok) {
         setMemoryStatus('Could not save: this browser\'s storage is full. Delete a saved card and try again.', true);
         return;
       }
@@ -5089,42 +5161,50 @@ async function finishSaveToMemoryCard(name, id, data, photo) {
       return;
     }
   }
-  memoryCards.val = readMemoryCards();
   setMemoryStatus('Saved "' + name + '" to your Memory Card.' + note, !!note);
 }
 
-// Cards saved by an older version carry their photo inside the localStorage list. Move those photos to IndexedDB once.
+// Cards saved by an older version can carry their photo inside the list. Move those photos to their own keys once.
 async function migrateLegacyMemoryPhotos() {
   if (photoStoreFailed) return;
-  const legacy = readMemoryCards().filter(c => typeof c.data.profileImg === 'string' && c.data.profileImg);
+  let legacy = [];
+  await memoryUpdate(list => { legacy = list.filter(c => typeof c.data.profileImg === 'string' && c.data.profileImg); return null; });
   for (const c of legacy) {
     const photo = c.data.profileImg;
-    try { await photoPut(memoryPhotoKey(c.id), photo); } catch (err) { console.warn('Could not move a Memory Card photo to IndexedDB:', err); return; }
-    const list = readMemoryCards();
-    const at = list.findIndex(x => x.id === c.id);
-    if (at < 0 || list[at].data.profileImg !== photo) {
-      if (at < 0) photoDelete(memoryPhotoKey(c.id)).catch(() => {});
-      continue; // deleted or re-saved meanwhile
-    }
-    list[at] = { ...list[at], photoStored: true, data: { ...list[at].data, profileImg: null } };
-    if (!writeMemoryCards(list)) return;
+    try { await photoPut(memoryPhotoKey(c.id), photo); } catch (err) { console.warn('Could not move a Memory Card photo to its own key:', err); return; }
+    let gone = false, changed = false;
+    const res = await memoryUpdate(list => {
+      const at = list.findIndex(x => x.id === c.id);
+      gone = at < 0;
+      if (at < 0 || list[at].data.profileImg !== photo) return null;   // deleted or re-saved meanwhile
+      changed = true;
+      return list.map((x, i) => (i === at ? { ...x, photoStored: true, data: { ...x.data, profileImg: null } } : x));
+    });
+    if (gone) photoDelete(memoryPhotoKey(c.id)).catch(() => {});
+    if (changed && !res.ok) return;
   }
-  if (legacy.length) memoryCards.val = readMemoryCards();
 }
 
-function loadMemoryCard(id) {
-  const card = readMemoryCards().find(c => c.id === id);
-  if (!card) { setMemoryStatus('That saved card could not be found.', true); memoryCards.val = readMemoryCards(); return; }
-  if (!window.confirm('Load "' + card.name + '"? This replaces the card you are working on now. If you have not saved it to a Memory Card, those changes will be lost.')) return;
-  applyCardData(card.data);
-  const legacyPhoto = typeof card.data.profileImg === 'string' && card.data.profileImg;
-  if (!legacyPhoto) clearProfileImage();
+// Puts a whole saved card (the data collectSerializable() produces) onto the page, replacing the current card.
+// Returns true if the data carries its own photo. Shared by Memory Cards and cards restored from a downloaded PNG.
+function replaceCardWith(data) {
+  applyCardData(data);
+  const hasPhoto = typeof data.profileImg === 'string' && !!data.profileImg;
+  if (!hasPhoto) clearProfileImage();
   refreshProfileDisplay();
   if (dropzoneInstance) {
     try { dropzoneInstance.removeAllFiles(true); } catch (err) { /* no files to remove */ }
   }
   if (resyncParamsEditor) resyncParamsEditor();
   persistNow();
+  return hasPhoto;
+}
+
+function loadMemoryCard(id) {
+  const card = memoryCards.val.find(c => c.id === id);
+  if (!card) { setMemoryStatus('That saved card could not be found.', true); refreshMemoryCards(); return; }
+  if (!window.confirm('Load "' + card.name + '"? This replaces the card you are working on now. If you have not saved it to a Memory Card, those changes will be lost.')) return;
+  const legacyPhoto = replaceCardWith(card.data);
   setMemoryStatus('Loaded "' + card.name + '".', false);
   if (!legacyPhoto && card.photoStored) {
     // The photo is in IndexedDB; it arrives a moment after the rest of the card.
@@ -5140,14 +5220,13 @@ function loadMemoryCard(id) {
   }
 }
 
-function deleteMemoryCard(id) {
-  const list = readMemoryCards();
-  const card = list.find(c => c.id === id);
-  if (!card) { memoryCards.val = list; return; }
+async function deleteMemoryCard(id) {
+  const card = memoryCards.val.find(c => c.id === id);
+  if (!card) { refreshMemoryCards(); return; }
   if (!window.confirm('Delete the saved card "' + card.name + '"? This cannot be undone.')) return;
-  if (!writeMemoryCards(list.filter(c => c.id !== id))) { setMemoryStatus('Could not delete that card.', true); return; }
+  const res = await memoryUpdate(list => (list.some(c => c.id === id) ? list.filter(c => c.id !== id) : null));
+  if (!res.ok) { setMemoryStatus('Could not delete that card.', true); return; }
   photoDelete(memoryPhotoKey(id)).catch(err => console.warn('Could not remove the Memory Card photo:', err));
-  memoryCards.val = readMemoryCards();
   setMemoryStatus('Deleted "' + card.name + '".', false);
 }
 
@@ -5159,13 +5238,14 @@ function MemoryCardSection() {
   });
   return div({ class: 'editor-section memory-card-section' },
     h3({}, span({ class: 'br' }, '<'), 'SAVE TO MEMORY CARD', span({ class: 'br' }, '>')),
-    div({ class: 'current-photo-hint' }, 'Keep a copy of this card in this browser so you can come back later and load it. Save as many designs as you like. Saved cards stay on this device and browser only.'),
+    div({ class: 'current-photo-hint' }, 'Keep a copy of this card in this browser so you can come back later and load it. Save as many designs as you like. Saved cards stay on this device and browser only. To keep a backup or move a card to another device, download it as a PNG: the PNG carries the card data, and dropping it back onto this page restores the card.'),
     div({ class: 'memory-save-row' },
       Field('Card name', nameEl),
       button({ type: 'button', class: 'memory-card-btn', onclick: saveToMemoryCard }, 'SAVE TO MEMORY CARD'),
     ),
     div({ class: () => 'memory-card-status' + (memoryStatus.val.error ? ' error' : ''), role: 'status', 'aria-live': 'polite' }, () => memoryStatus.val.text),
     () => {
+      if (!memoryLoaded.val) return div({ class: 'memory-card-empty' }, 'Loading saved cards...');
       const list = memoryCards.val.slice().sort((a, b) => b.savedAt - a.savedAt);
       if (!list.length) return div({ class: 'memory-card-empty' }, 'No saved cards yet.');
       return div({ class: 'memory-card-list' },
@@ -5587,6 +5667,108 @@ function addDebugTextToPng(pngBytes, metaText) {
   out.set(pngBytes.subarray(at), at + chunkBytes.length);
   return out;
 }
+// ---------- card data inside the PNG ----------
+// The downloaded PNG carries the whole card (what collectSerializable() produces, photo included) in a standard iTXt
+// chunk with the keyword "CardData": UTF-8 JSON, zlib-compressed where the browser can. Dropping that PNG back onto
+// the page (or choosing it as the profile photo) offers to restore the card from it. Sites that re-encode images
+// (Discord, Instagram, most messengers) strip this chunk, so only the original downloaded file can restore a card.
+const CARD_CHUNK_KEYWORD = 'CardData';
+const CARD_CHUNK_APP = 'mgsCharacterCard';
+async function streamBytes(bytes, transform) {
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(transform)).arrayBuffer());
+}
+async function buildCardChunkData() {
+  const payload = { app: CARD_CHUNK_APP, version: 1, exported: new Date().toISOString(), data: collectSerializable() };
+  const json = new TextEncoder().encode(JSON.stringify(payload));
+  let body = json, compFlag = 0;
+  try {
+    if (typeof CompressionStream !== 'undefined') { body = await streamBytes(json, new CompressionStream('deflate')); compFlag = 1; }
+  } catch (err) { body = json; compFlag = 0; }
+  const head = [];
+  for (const ch of CARD_CHUNK_KEYWORD) head.push(ch.charCodeAt(0));
+  head.push(0, compFlag, 0, 0, 0);   // keyword end, compression flag, method, empty language tag, empty translated keyword
+  const out = new Uint8Array(head.length + body.length);
+  out.set(head, 0);
+  out.set(body, head.length);
+  return out;
+}
+// Fallback path only: inserts one chunk into an already-encoded PNG, right after IHDR.
+function addChunkToPng(pngBytes, type, data) {
+  const chunkBytes = new Uint8Array(12 + data.length);
+  const cdv = new DataView(chunkBytes.buffer);
+  cdv.setUint32(0, data.length);
+  for (let i = 0; i < 4; i++) chunkBytes[4 + i] = type.charCodeAt(i);
+  chunkBytes.set(data, 8);
+  cdv.setUint32(8 + data.length, pngCrc32(chunkBytes, 4, 8 + data.length));
+  const at = 8 + 12 + 13; // signature + IHDR chunk
+  const out = new Uint8Array(pngBytes.length + chunkBytes.length);
+  out.set(pngBytes.subarray(0, at), 0);
+  out.set(chunkBytes, at);
+  out.set(pngBytes.subarray(at), at + chunkBytes.length);
+  return out;
+}
+async function parseCardChunk(bytes) {
+  const kwEnd = bytes.indexOf(0);
+  if (kwEnd < 1) return null;
+  let kw = '';
+  for (let i = 0; i < kwEnd; i++) kw += String.fromCharCode(bytes[i]);
+  if (kw !== CARD_CHUNK_KEYWORD) return null;
+  const compFlag = bytes[kwEnd + 1];
+  const langEnd = bytes.indexOf(0, kwEnd + 3);
+  if (langEnd < 0) return null;
+  const transEnd = bytes.indexOf(0, langEnd + 1);
+  if (transEnd < 0) return null;
+  let body = bytes.subarray(transEnd + 1);
+  if (compFlag === 1) body = await streamBytes(body, new DecompressionStream('deflate'));
+  const obj = JSON.parse(new TextDecoder().decode(body));
+  if (!obj || obj.app !== CARD_CHUNK_APP || !obj.data || typeof obj.data !== 'object') return null;
+  return obj;
+}
+// Returns the saved card inside a PNG file, or null if it isn't a PNG from this tool. Only the chunks in front of the
+// pixel data are read, so a big ordinary photo is rejected after a few small reads.
+async function readCardFromPngFile(file) {
+  try {
+    if (!file || file.size < 45 || (file.type && file.type !== 'image/png')) return null;
+    const sig = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+    if ([137, 80, 78, 71, 13, 10, 26, 10].some((b, i) => sig[i] !== b)) return null;
+    let pos = 8;
+    for (let n = 0; n < 40 && pos + 12 <= file.size; n++) {
+      const head = new DataView(await file.slice(pos, pos + 8).arrayBuffer());
+      const len = head.getUint32(0);
+      const type = String.fromCharCode(head.getUint8(4), head.getUint8(5), head.getUint8(6), head.getUint8(7));
+      if (type === 'IDAT' || type === 'IEND') return null;
+      if (type === 'iTXt' && len < 64 * 1024 * 1024) {
+        const obj = await parseCardChunk(new Uint8Array(await file.slice(pos + 8, pos + 8 + len).arrayBuffer()));
+        if (obj) return obj;
+      }
+      pos += 12 + len;
+    }
+  } catch (err) {
+    console.warn('Could not read card data from this file:', err);
+  }
+  return null;
+}
+function offerCardRestore(saved) {
+  if (!window.confirm('This PNG holds a card saved from this page' + (saved.data.codename ? ' ("' + String(saved.data.codename).slice(0, 40) + '")' : '') + '. Restore it? This replaces the card you are working on now. If you have not saved that card to a Memory Card or downloaded it, those changes will be lost.')) return;
+  replaceCardWith(saved.data);
+}
+// A file dropped anywhere on the page outside the photo boxes: restore it if it is a card PNG, otherwise say so
+// (instead of the browser leaving the page to open the file).
+window.addEventListener('dragover', e => {
+  if (e.defaultPrevented) return;
+  if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) e.preventDefault();
+});
+window.addEventListener('drop', async e => {
+  if (e.defaultPrevented) return;
+  if (e.target && e.target.closest && e.target.closest('.dropzone, .portrait')) return;
+  const files = e.dataTransfer && e.dataTransfer.files;
+  if (!files || !files.length) return;
+  e.preventDefault();
+  const saved = await readCardFromPngFile(files[0]);
+  if (saved) offerCardRestore(saved);
+  else window.alert('That file does not hold a card saved from this page. To add a profile photo, drop it on the photo box.');
+});
+
 async function collectDebugInfo(canvas) {
   const lines = [];
   const add = (k, v) => { try { if (v !== undefined && v !== null && v !== '') lines.push(k + ': ' + v); } catch (e) {} };
@@ -5635,7 +5817,7 @@ async function collectDebugInfo(canvas) {
   return lines.join('\n');
 }
 
-function encodeUncompressedPng(canvas, metaText) {
+function encodeUncompressedPng(canvas, metaText, cardData) {
   const w = canvas.width, h = canvas.height;
   const px = canvas.getContext('2d').getImageData(0, 0, w, h).data;
   const rowLen = w * 4;
@@ -5670,7 +5852,7 @@ function encodeUncompressedPng(canvas, metaText) {
   // PNG file
   const sig = [137, 80, 78, 71, 13, 10, 26, 10];
   const metaData = metaText ? pngTextChunkData('Debug-Info', metaText) : null;
-  const out = new Uint8Array(8 + (12 + 13) + (metaData ? 12 + metaData.length : 0) + (12 + z.length) + 12);
+  const out = new Uint8Array(8 + (12 + 13) + (metaData ? 12 + metaData.length : 0) + (cardData ? 12 + cardData.length : 0) + (12 + z.length) + 12);
   const dv = new DataView(out.buffer);
   let o = 0;
   out.set(sig, o); o += 8;
@@ -5687,6 +5869,7 @@ function encodeUncompressedPng(canvas, metaText) {
   ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0; // 8-bit RGBA, no interlace
   chunk('IHDR', ihdr);
   if (metaText) chunk('tEXt', pngTextChunkData('Debug-Info', metaText));
+  if (cardData) chunk('iTXt', cardData);
   chunk('IDAT', z);
   chunk('IEND', new Uint8Array(0));
   return new Blob([out], { type: 'image/png' });
@@ -5777,14 +5960,18 @@ async function downloadCardPng(triggerBtn) {
     // Level-0 (uncompressed) PNG; falls back to the browser's own encoder if anything goes wrong.
     let debugText = '';
     try { debugText = await collectDebugInfo(canvas); } catch (e) { console.error('Debug info failed:', e); }
+    let cardChunk = null;
+    try { cardChunk = await buildCardChunkData(); } catch (e) { console.error('Could not embed the card data in the PNG:', e); }
     let href, blobUrl = null;
-    try { blobUrl = URL.createObjectURL(encodeUncompressedPng(canvas, debugText)); href = blobUrl; }
+    try { blobUrl = URL.createObjectURL(encodeUncompressedPng(canvas, debugText, cardChunk)); href = blobUrl; }
     catch (encErr) {
       console.error('Uncompressed PNG failed, using canvas encoder:', encErr);
       href = canvas.toDataURL('image/png');
       try {
         const buf = new Uint8Array(await (await fetch(href)).arrayBuffer());
-        blobUrl = URL.createObjectURL(new Blob([addDebugTextToPng(buf, debugText)], { type: 'image/png' }));
+        let fixed = addDebugTextToPng(buf, debugText);
+        if (cardChunk) fixed = addChunkToPng(fixed, 'iTXt', cardChunk);
+        blobUrl = URL.createObjectURL(new Blob([fixed], { type: 'image/png' }));
         href = blobUrl;
       } catch (metaErr) { console.error('Could not add debug info to fallback PNG:', metaErr); }
     }
