@@ -183,6 +183,13 @@
   html { -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-adjust: 100%; }
   *, *::before, *::after { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
+  /* Type-scale lock, applied ONLY while the card is being exported to an image (html.cib-exporting is added and
+     removed by the PNG export): root size pinned in px, text inflation and font-size-adjust off, and form controls
+     given their normal 13.3333px default. The rest of the time the browser's own font settings apply as usual. */
+  html.cib-exporting { -webkit-text-size-adjust: none; -moz-text-size-adjust: none; text-size-adjust: none; font-size: 16px; font-size-adjust: none; }
+  html.cib-exporting body { font-size: 16px; font-size-adjust: none; }
+  :where(html.cib-exporting) :where(button, input, select, textarea) { font-size: 13.3333px; }
+
   html { height: 100%; }
   html.fit-card, html.fit-card body { overflow: hidden; }
   html.khaki-off body { background: #000; } /* khaki toggle off: no khaki to match, keep the dark page */
@@ -6118,6 +6125,7 @@ async function downloadCardPng(triggerBtn) {
   // Make sure the Peace Walker font is really loaded and no bar is mid-transition before the clone is taken,
   // and capture at an exact, fixed size so every browser produces the same 2560x1462 image.
   cardEl.classList.add('exporting');
+  document.documentElement.classList.add('cib-exporting');
   // The on-screen paper may be larger than the card (it fills the window): capture the real 1280x731 card.
   document.documentElement.style.setProperty('--paper-w', '1280px');
   document.documentElement.style.setProperty('--paper-h', '731px');
@@ -6187,6 +6195,7 @@ async function downloadCardPng(triggerBtn) {
     waitOverlay.remove();
     if (fitWrap) fitWrap.style.transform = prevFitTransform;
     cardEl.classList.remove('exporting');
+    document.documentElement.classList.remove('cib-exporting');
     applyMobileScale(); // puts the window-filling paper size back
     markUntouchedSkillsForExport(false);
     markUntouchedQuoteForExport(false);
