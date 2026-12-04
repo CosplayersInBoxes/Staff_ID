@@ -5997,6 +5997,22 @@ async function collectDebugInfo(canvas) {
   add('Standalone app', mq('(display-mode: standalone)'));
   add('Canvas', canvas.width + 'x' + canvas.height);
   add('Time zone', (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return ''; } })());
+  // Layout measurements, to find out why a card can come out with different spacing in some browsers.
+  try {
+    const fs = sel => { const e = document.querySelector(sel); return e ? getComputedStyle(e).fontSize : ''; };
+    const quoteEl = document.querySelector('.paper .quote-box');
+    add('Root font size', getComputedStyle(document.documentElement).fontSize);
+    add('Bio text font size', fs('.paper .quote-box'));
+    add('Bio box height', quoteEl ? quoteEl.offsetHeight + 'px (layout)' : '');
+    add('Bio box parent font size', quoteEl && quoteEl.parentElement ? getComputedStyle(quoteEl.parentElement).fontSize : '');
+    add('Skill text font size', fs('.paper .skill-slot'));
+    add('Name font size', fs('.paper .codename'));
+    add('Occupation font size', fs('.paper .subtitle'));
+    const wrapEl = document.querySelector('.paper-scale-wrap');
+    add('Card transform', wrapEl ? wrapEl.style.transform : '');
+    add('Window size (outer / inner)', window.outerWidth + 'x' + window.outerHeight + ' / ' + window.innerWidth + 'x' + window.innerHeight);
+    add('Fonts loaded', document.fonts && document.fonts.size != null ? Array.from(document.fonts).filter(f => f.status === 'loaded').length + ' of ' + document.fonts.size : '');
+  } catch (e) {}
   return lines.join('\n');
 }
 
