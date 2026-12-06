@@ -3701,8 +3701,7 @@ const CLASS_PRESETS = ['Artist', 'Actor', 'Actress', 'Bipedal Weapons Developer'
 const ROLE_PRESETS = ['Amanda Cosplayer', 'Big Boss Cosplayer', 'Code Talker Cosplayer', 'Colonel Volgin Cosplayer', 'Courtney Collins Cosplayer', 'Crying Wolf Cosplayer', 'Cyborg Ninja Cosplayer', 'Cécile Cosplayer', 'Decoy Octopus Cosplayer', 'Dr. Madnar Cosplayer', 'Drebin Cosplayer', 'Ed Cosplayer', 'Elisa Cosplayer', 'Emma Emmerich Cosplayer', 'EVA Cosplayer', 'Fatman Cosplayer', 'Former Prisoner', 'Fortune Cosplayer', 'Genome Soldier Cosplayer', 'Gray Fox Cosplayer', 'Hal Emmerich Cosplayer', 'Haven Trooper Cosplayer', 'Hideo Kojima Cosplayer', 'Holly White Cosplayer', 'Hot Coldman Cosplayer', 'Huey Emmerich Cosplayer', 'Idol Paz Cosplayer', 'Jim Houseman Cosplayer', 'Johnny Sasaki Cosplayer', 'Jonathan Cosplayer', 'Kazuhira Miller Cosplayer', 'Kenneth Baker Cosplayer', 'Laughing Octopus Cosplayer', 'Liquid Ocelot Cosplayer', 'Liquid Snake Cosplayer', 'Little John Cosplayer', 'Lt. Cunningham Cosplayer', 'Major Zero Cosplayer', 'Man on Fire Cosplayer', 'Mei Ling Cosplayer', 'Meryl Silverburgh Cosplayer', 'Military Soldier', 'Mistral Cosplayer', 'Naomi Hunter Cosplayer', 'Nastasha Romanenko Cosplayer', 'Nikolai Sokolov Cosplayer', 'Ocelot Unit Cosplayer', 'Olga Gurlukovich Cosplayer', 'Otacon Cosplayer', 'Para-Medic Cosplayer', 'Parasite Unit Cosplayer', 'Paz Ortega Andrade Cosplayer', 'Pequod Cosplayer', 'Peter Stillman Cosplayer', 'Psycho Mantis Cosplayer', 'Python Cosplayer', 'Quiet Cosplayer', 'Raging Raven Cosplayer', 'Raiden Cosplayer', 'Raikov Cosplayer', 'Revolver Ocelot Cosplayer', 'Richard Ames Cosplayer', 'Rosemary Cosplayer', 'Roy Campbell Cosplayer', 'Samuel Rodrigues Cosplayer', 'Screaming Mantis Cosplayer', 'Sigint Cosplayer', 'Skull Face Cosplayer', 'Sniper Wolf Cosplayer', 'Solid Snake Cosplayer', 'Solidus Snake Cosplayer', 'Steven Armstrong Cosplayer', 'Strangelove Cosplayer', 'Sundowner Cosplayer', 'Sunny Emmerich Cosplayer', 'The Boss Cosplayer', 'The End Cosplayer', 'The Fear Cosplayer', 'The Fury Cosplayer', 'The Pain Cosplayer', 'The Sorrow Cosplayer', 'Vamp Cosplayer', 'Venom Snake Cosplayer', 'Volunteer Soldier', 'Vulcan Raven Cosplayer'];
 const PRONOUNS_PRESETS = ['He/Him', 'He/Them', 'He/They', 'She/Her', 'She/Them', 'She/They', 'They/Them'];
 const HELLDIVERS_PRESETS = ["AC-2 Obedient", "AD-11 Livewire", "AF-50 Noxious Ranger", "Assault Divers", "B-08 Light Gunner", "BFM-16 Tanker", "BP-32 Jackboot", "Camp Divers", "Cat Divers", "CE-07 Demolition Specialist", "CE-67 Titan", "CE-74 Breaker", "Chaos Divers", "Cheese Divers", "CM-21 Trench Paramedic", "CPH-26 Commandant", "CW-4 Arctic Ranger", "Defense Divers", "DS-10 Big Game Hunter", "EX-00 Prototype X", "FS-37 Ravager", "FS-38 Eradicator", "Ghost Divers", "GS-11 Democracy's Deputy", "I-09 Heatseeker", "IE-57 Hell-Bent", "KDM-763 Pacesetter", "Logistics Divers", "O-3 Free Spirit", "PH-9 Predator", "RE-1861 Parade Commander", "Rescue Divers", "RS-20 Constrictor", "RS-89 Shadow Paragon", "RS-100 Sanctioner", "SC-30 Trailblazer Scout", "SC-34 Infiltrator", "SC-37 Legionnaire", "Space Divers", "SR-24 Street Scout", "SS-33 Mimetic Marshal", "SS-500 Pale Prosecutor", "Trench Divers", "UF-16 Inspector"];
-// While the Helldivers watermark is selected, the Occupation and Role dropdowns offer the Helldivers list instead.
-const occupationPresets = () => watermarkChoice.val === 'helldivers' ? HELLDIVERS_PRESETS : CLASS_PRESETS;
+// While the Helldivers watermark is selected, the Role dropdown offers the Helldivers list instead (Occupation is unchanged).
 const rolePresets = () => watermarkChoice.val === 'helldivers' ? HELLDIVERS_PRESETS : ROLE_PRESETS;
 const SKILL_PRESETS = ['Acting', 'Air Brushing', 'Animation', 'Athlete', 'Blacksmith', 'Botanist', 'Climber', 'Code Monkey', 'Collector', 'Comedian', 'Cosplay Medic', 'Counselor', 'Crocheting', 'Cybernetics Specialist', 'Electronic Specialist', 'Embroiderer', 'Engineering', 'Foamsmith', 'Food Prepping', 'Green Beret', 'Hacker', 'Hand Sewing ', 'Master Gunsmith', 'Metal Gear Developer', 'MSF Body Builder', 'Musician', 'Networking', 'Nutritionist', 'Pharmacist', 'Physician', 'Podcasting', 'Porter', 'Pro Wrestling Maniac', 'Resident Of Silent Hill', 'Savage Sander', 'Sketch Artist', 'Surgeon', 'Tailor', 'Transportation Specialist', 'Video Editing', 'Voice Acting', 'Wig Styling'];
 const openPresetDropdown = van.state(null);
@@ -4575,7 +4574,7 @@ function presetField(state, presets, key, placeholder, opts = {}) {
 }
 
 function ClassField() {
-  return presetField(clsPart, occupationPresets, 'class', 'Occupation', { maxLen: () => subtitleRoom(clsPart) });
+  return presetField(clsPart, CLASS_PRESETS, 'class', 'Occupation', { maxLen: () => subtitleRoom(clsPart) });
 }
 
 function RoleField() {
@@ -5807,7 +5806,7 @@ van.derive(() => {
   document.documentElement.classList.toggle('ed-hd', hd);
   try { localStorage.setItem('cib-editor-theme', on ? 'yellow' : 'green'); } catch (e) {}
 });
-// Helldivers swaps the Occupation and Role dropdown lists. What those two fields held before Helldivers was chosen is
+// Helldivers swaps the Role dropdown list. What the Role held before Helldivers was chosen is
 // remembered and put back when another watermark is selected; choosing Helldivers again brings the Helldivers lists back.
 let roleSnapshot = null;
 let lastWatermark = watermarkChoice.val;
@@ -5817,12 +5816,11 @@ van.derive(() => {
   const was = lastWatermark;
   lastWatermark = w;
   if (w === 'helldivers') {
-    roleSnapshot = { cls: clsPart.val, role: rolePart.val };
+    roleSnapshot = { role: rolePart.val };
   } else if (was === 'helldivers' && roleSnapshot) {
     const snap = roleSnapshot;
     roleSnapshot = null;
-    clsPart.val = ''; rolePart.val = '';
-    clsPart.val = snap.cls.slice(0, subtitleRoom(clsPart));
+    rolePart.val = '';
     rolePart.val = snap.role.slice(0, subtitleRoom(rolePart));
   }
 });
