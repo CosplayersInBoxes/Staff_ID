@@ -1372,11 +1372,11 @@ a {
   }
   .hamburger-btn { right: calc(var(--card-r, 0px) + 24px); flex-direction: column; gap: 5px; }
   .download-btn  { right: calc(var(--card-r, 0px) + 88px); font-size: 1.5em !important; line-height: 1 !important; }
-  .discord-btn   { right: calc(var(--card-r, 0px) + 152px); }
-  .instagram-btn { right: calc(var(--card-r, 0px) + 216px); }
-  .linktree-btn  { right: calc(var(--card-r, 0px) + 280px); }
-  .tutorial-btn  { right: calc(var(--card-r, 0px) + 344px); font-size: 1.6em !important; font-weight: bold !important; line-height: 1 !important; }
-  .print-btn     { right: calc(var(--card-r, 0px) + 408px); }
+  .print-btn     { right: calc(var(--card-r, 0px) + 152px); }
+  .discord-btn   { right: calc(var(--card-r, 0px) + 216px); }
+  .instagram-btn { right: calc(var(--card-r, 0px) + 280px); }
+  .linktree-btn  { right: calc(var(--card-r, 0px) + 344px); }
+  .tutorial-btn  { right: calc(var(--card-r, 0px) + 408px); font-size: 1.6em !important; font-weight: bold !important; line-height: 1 !important; }
   .print-btn:disabled { opacity: 0.4; cursor: default; }
   .print-btn svg { width: 26px; height: 26px; fill: currentColor; display: block; }
   .hamburger-btn:hover, .download-btn:hover, .discord-btn:hover, .instagram-btn:hover, .linktree-btn:hover, .tutorial-btn:hover, .print-btn:hover {
@@ -1421,11 +1421,11 @@ a {
     }
     .hamburger-btn { top: 8px; gap: 4px; }
     .download-btn  { top: 60px; font-size: 1.25em !important; }
-    .discord-btn   { top: 112px; }
-    .instagram-btn { top: 164px; }
-    .linktree-btn  { top: 216px; }
-    .tutorial-btn  { top: 268px; font-size: 1.35em !important; }
-    .print-btn     { top: 320px; }
+    .print-btn     { top: 112px; }
+    .discord-btn   { top: 164px; }
+    .instagram-btn { top: 216px; }
+    .linktree-btn  { top: 268px; }
+    .tutorial-btn  { top: 320px; font-size: 1.35em !important; }
     .print-btn svg { width: 22px; height: 22px; }
     .hamburger-btn span:nth-child(1), .hamburger-btn span:nth-child(3) { width: 20px; }
     .hamburger-btn span:nth-child(2) { width: 14px; margin-right: 12px; }
@@ -3779,7 +3779,7 @@ function addRolePreset(name, listUpdate) {
 }
 try { localStorage.removeItem(UNLOCKED_ROLE_KEY); } catch (err) { /* ignore */ }
 const PRONOUNS_PRESETS = ['He/Him', 'He/Them', 'He/They', 'She/Her', 'She/Them', 'She/They', 'They/Them'];
-const HELLDIVERS_PRESETS = ["AC-2 Obedient", "AD-11 Livewire", "AF-50 Noxious Ranger", "Assault Divers", "B-08 Light Gunner", "BFM-16 Tanker", "BP-32 Jackboot", "Camp Divers", "Cat Divers", "CE-07 Demolition Specialist", "CE-67 Titan", "CE-74 Breaker", "Chaos Divers", "Cheese Divers", "CM-21 Trench Paramedic", "CPH-26 Commandant", "CW-4 Arctic Ranger", "Defense Divers", "DS-10 Big Game Hunter", "EX-00 Prototype X", "FS-37 Ravager", "FS-38 Eradicator", "Ghost Divers", "GS-11 Democracy's Deputy", "I-09 Heatseeker", "IE-57 Hell-Bent", "KDM-763 Pacesetter", "Logistics Divers", "O-3 Free Spirit", "PH-9 Predator", "RE-1861 Parade Commander", "Rescue Divers", "RS-20 Constrictor", "RS-89 Shadow Paragon", "RS-100 Sanctioner", "SC-30 Trailblazer Scout", "SC-34 Infiltrator", "SC-37 Legionnaire", "Space Divers", "SR-24 Street Scout", "SS-33 Mimetic Marshal", "SS-500 Pale Prosecutor", "Trench Divers", "UF-16 Inspector"];
+const HELLDIVERS_PRESETS = ["AC-2 Obedient", "AD-11 Livewire", "AF-50 Noxious Ranger", "Assault Diver", "B-08 Light Gunner", "BFM-16 Tanker", "BP-32 Jackboot", "Camp Diver", "Cat Diver", "CE-07 Demolition Specialist", "CE-67 Titan", "CE-74 Breaker", "Chaos Diver", "Cheese Diver", "CM-21 Trench Paramedic", "CPH-26 Commandant", "CW-4 Arctic Ranger", "Defense Diver", "DS-10 Big Game Hunter", "EX-00 Prototype X", "FS-37 Ravager", "FS-38 Eradicator", "Ghost Diver", "GS-11 Democracy's Deputy", "I-09 Heatseeker", "IE-57 Hell-Bent", "KDM-763 Pacesetter", "Logistics Diver", "O-3 Free Spirit", "PH-9 Predator", "RE-1861 Parade Commander", "Rescue Diver", "RS-20 Constrictor", "RS-89 Shadow Paragon", "RS-100 Sanctioner", "SC-30 Trailblazer Scout", "SC-34 Infiltrator", "SC-37 Legionnaire", "Silly Diver", "Space Diver", "SR-24 Street Scout", "SS-33 Mimetic Marshal", "SS-500 Pale Prosecutor", "Trench Diver", "UF-16 Inspector"];
 // While the Helldivers watermark is selected, the Role dropdown offers the Helldivers list instead (Occupation is unchanged).
 const HELLDIVERS_DEFAULT_ROLE = 'Helldiver';
 const rolePresets = () => watermarkChoice.val === 'helldivers' ? HELLDIVERS_PRESETS : ROLE_PRESETS;
@@ -7328,7 +7328,7 @@ async function requestCardDownload(triggerBtn, opts) {
     // Shown every time (never once-only) and with no way to carry on: the card cannot be downloaded until MGSCON is removed.
     if (usesCurrent && cardUsesMgsconWithoutUnlock()) {
       await showDownloadReminder({ title: 'No Stolen Valor', blocking: true,
-        text: 'Please remove MGSCON from your bio. Do not try to sell the world a lie like Big Boss.' }, 0, 1);
+        text: 'You are not MGSCON Staff! Please remove MGSCON from your Membership Card. "Do not try to be like The Man Who Sold The World" and tell a lie.' }, 0, 1);
       return;
     }
     const pending = (usesCurrent ? collectDownloadReminders() : []).filter(r => !shownDownloadReminders.has(r.id));
