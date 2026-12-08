@@ -453,6 +453,22 @@ a {
   .export-reminder-actions button:hover, .export-reminder-actions button:focus-visible { outline: none; background: #4a4a3f; }
   .export-reminder-actions button.primary { background: #e8e4cf; color: #1c1c1c; }
   .export-reminder-actions button.primary:hover, .export-reminder-actions button.primary:focus-visible { background: #fff; }
+
+  /* ---------- Print card dialog ---------- */
+  .print-dlg-box { max-height: calc(var(--vh100) - 32px); overflow: auto; }
+  .print-dlg-box h3 { margin: 14px 0 6px; font-size: 18px !important; letter-spacing: 1px !important; text-transform: uppercase; opacity: 0.85; }
+  .print-dlg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .print-dlg-box button, .print-dlg-box input { font: inherit !important; font-size: 18px !important; border: 2px solid currentColor; background: transparent; color: inherit; padding: 6px 14px; cursor: pointer; border-radius: 0; }
+  .print-dlg-box input { width: 90px; cursor: text; padding: 4px 8px; }
+  .print-dlg-box button:hover, .print-dlg-box button:focus-visible { outline: none; background: rgba(255, 255, 255, 0.14); }
+  .print-dlg-box button.on { background: #e8e4cf; color: #1c1c1c; }
+  html:not(.ed-yellow) .print-dlg-box button.on { background: #46ff96; color: #07110c; }
+  .print-slot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 190px)); gap: 6px; }
+  .print-slot-grid button { height: 32px; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; font-size: 15px !important; }
+  .print-dlg-box select { font: inherit !important; font-size: 18px !important; background: #1c1c1c; color: inherit; border: 2px solid currentColor; padding: 6px 10px; max-width: 100%; border-radius: 0; }
+  .print-dlg-note { margin: 12px 0 0; font-size: 16px !important; line-height: 1.4 !important; opacity: 0.85; }
+  .print-dlg-nudge { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .print-dlg-nudge label { display: flex; gap: 8px; align-items: center; font-size: 17px !important; }
   html:not(.ed-yellow) .export-reminder-overlay { background: rgba(2, 6, 4, 0.78); }
   html:not(.ed-yellow) .export-reminder-box { background: #07110c; color: #46ff96; border-color: #1f7a4c; box-shadow: 0 0 18px rgba(70, 255, 150, 0.25); }
   html:not(.ed-yellow) .export-reminder-actions button { border-color: #46ff96; color: #46ff96; }
@@ -559,6 +575,9 @@ a {
   .portrait.has-photo {
     background-size: 100% 100%;
     background-repeat: no-repeat;
+    /* No dark box behind an uploaded photo: anything see-through in it (cut-out edges, halftone with the khaki switch
+       off) shows the card, not the #444 placeholder grey. */
+    background-color: transparent;
   }
 
   .portrait { cursor: pointer; }
@@ -1194,6 +1213,8 @@ a {
     letter-spacing: 0.04em !important;
     word-spacing: 0.1em;
     text-align: justify;
+    /* Keeps a single word from being left alone on the last line of a paragraph ("Yourself!", "You!"). */
+    text-wrap: pretty;
   }
 
   /* Ticker tape in Inter Regular (size and bar height unchanged). */
@@ -1208,7 +1229,7 @@ a {
 
   /* Palette green on near-black. */
   .editor-dialog, .editor-overlay, .tut-layer, .cheat-layer,
-  .hamburger-btn, .download-btn, .discord-btn, .instagram-btn, .linktree-btn, .tutorial-btn {
+  .hamburger-btn, .download-btn, .discord-btn, .instagram-btn, .linktree-btn, .tutorial-btn, .print-btn {
     --cc-bg: #050a07;
     --cc-panel: #07110c;
     --cc-panel-hi: #0b1b13;
@@ -1238,7 +1259,7 @@ a {
   /* Alternate yellow palette for the editor UI: double-click the small square above the
      "EDIT MEMBERSHIP CARD" title to switch between yellow (default) and green (class set on <html>). */
   .ed-yellow .editor-dialog, .ed-yellow .editor-overlay, .ed-yellow .tut-layer, .ed-yellow .cheat-layer,
-  .ed-yellow .hamburger-btn, .ed-yellow .download-btn, .ed-yellow .discord-btn, .ed-yellow .instagram-btn, .ed-yellow .linktree-btn, .ed-yellow .tutorial-btn {
+  .ed-yellow .hamburger-btn, .ed-yellow .download-btn, .ed-yellow .discord-btn, .ed-yellow .instagram-btn, .ed-yellow .linktree-btn, .ed-yellow .tutorial-btn, .ed-yellow .print-btn {
     --cc-bg: #0a0803;
     --cc-panel: #110e05;
     --cc-panel-hi: #1b1709;
@@ -1296,7 +1317,7 @@ a {
   html.ed-hd .card.ill .param-cell:not(.morale) .param-fill { background: #0a5a96; }
 
   .ed-hd .editor-dialog, .ed-hd .editor-overlay, .ed-hd .tut-layer, .ed-hd .cheat-layer,
-  .ed-hd .hamburger-btn, .ed-hd .download-btn, .ed-hd .discord-btn, .ed-hd .instagram-btn, .ed-hd .linktree-btn, .ed-hd .tutorial-btn {
+  .ed-hd .hamburger-btn, .ed-hd .download-btn, .ed-hd .discord-btn, .ed-hd .instagram-btn, .ed-hd .linktree-btn, .ed-hd .tutorial-btn, .ed-hd .print-btn {
     --cc-bg: #0c0c0d;
     --cc-panel: #141416;
     --cc-panel-hi: #1e1e21;
@@ -1328,7 +1349,7 @@ a {
   .theme-square { user-select: none; -webkit-user-select: none; } /* secret switch: no pointer cursor or tooltip */
 
   /* ---------- Floating action buttons (top right) ---------- */
-  .hamburger-btn, .download-btn, .discord-btn, .instagram-btn, .linktree-btn, .tutorial-btn {
+  .hamburger-btn, .download-btn, .discord-btn, .instagram-btn, .linktree-btn, .tutorial-btn, .print-btn {
     position: fixed;
     top: calc(var(--card-t, 0px) + 24px); /* anchored to the card's top-right corner (--card-t / --card-r are set by applyMobileScale) */
     z-index: 1000;
@@ -1355,13 +1376,16 @@ a {
   .instagram-btn { right: calc(var(--card-r, 0px) + 216px); }
   .linktree-btn  { right: calc(var(--card-r, 0px) + 280px); }
   .tutorial-btn  { right: calc(var(--card-r, 0px) + 344px); font-size: 1.6em !important; font-weight: bold !important; line-height: 1 !important; }
-  .hamburger-btn:hover, .download-btn:hover, .discord-btn:hover, .instagram-btn:hover, .linktree-btn:hover, .tutorial-btn:hover {
+  .print-btn     { right: calc(var(--card-r, 0px) + 408px); }
+  .print-btn:disabled { opacity: 0.4; cursor: default; }
+  .print-btn svg { width: 26px; height: 26px; fill: currentColor; display: block; }
+  .hamburger-btn:hover, .download-btn:hover, .discord-btn:hover, .instagram-btn:hover, .linktree-btn:hover, .tutorial-btn:hover, .print-btn:hover {
     color: var(--cc-green);
     background: var(--cc-panel-hi);
     box-shadow: inset 0 0 0 1px var(--cc-green), inset 0 -3px 0 var(--cc-green);
   }
   .hamburger-btn:focus-visible, .download-btn:focus-visible,
-  .discord-btn:focus-visible, .instagram-btn:focus-visible, .linktree-btn:focus-visible, .tutorial-btn:focus-visible,
+  .discord-btn:focus-visible, .instagram-btn:focus-visible, .linktree-btn:focus-visible, .tutorial-btn:focus-visible, .print-btn:focus-visible,
   .editor-close:focus-visible, .add-param-btn:focus-visible, .reset-card-btn:focus-visible {
     outline: 2px solid var(--cc-green);
     outline-offset: 2px;
@@ -1390,7 +1414,7 @@ a {
   /* Phones / small windows: stack the icon buttons down the right edge instead of across the top.
      applyMobileScale() reserves this strip so the card is fitted beside it, never underneath. */
   @media (max-width: 950px) {
-    .hamburger-btn, .download-btn, .discord-btn, .instagram-btn, .linktree-btn, .tutorial-btn {
+    .hamburger-btn, .download-btn, .discord-btn, .instagram-btn, .linktree-btn, .tutorial-btn, .print-btn {
       width: 44px;
       height: 44px;
       right: calc(8px + env(safe-area-inset-right, 0px));
@@ -1401,6 +1425,8 @@ a {
     .instagram-btn { top: 164px; }
     .linktree-btn  { top: 216px; }
     .tutorial-btn  { top: 268px; font-size: 1.35em !important; }
+    .print-btn     { top: 320px; }
+    .print-btn svg { width: 22px; height: 22px; }
     .hamburger-btn span:nth-child(1), .hamburger-btn span:nth-child(3) { width: 20px; }
     .hamburger-btn span:nth-child(2) { width: 14px; margin-right: 12px; }
     .hamburger-btn:hover span:nth-child(2) { width: 20px; }
@@ -2377,6 +2403,29 @@ a {
      transparent here, so the glyphs disappear while the box remains. */
   .quote-box.export-hide-quote-text {
     color: transparent !important;
+  }
+  /* PRINT ONLY: html.cib-print-bold is added just while a card is being rendered for the printer (see downloadCardPng,
+     opts.printBold) and removed straight after, so the screen and the PNG download never get it. A hairline stroke in the
+     text's own colour (the Bio Box white) thickens the glyphs a hair so small bio text stays readable on paper. */
+  html.cib-print-bold .paper .quote-box {
+    -webkit-text-stroke: var(--print-stroke, 0.4px) currentColor;
+    paint-order: stroke fill;
+  }
+  /* Same hairline for text that shares a font and size. In the rendered card that is two groups: Peace Walker at 40px (stat bar
+     labels and values, GMP label, section titles, param grades, sickness grades) and the card font at 25px (codename and the
+     Class / Role / Pronouns line). Each group has one print option (html.cib-print-bold-pixel / -name). */
+  html.cib-print-bold-pixel .paper .stat-label, html.cib-print-bold-pixel .paper .stat-value,
+  html.cib-print-bold-pixel .paper .gmp-label,
+  html.cib-print-bold-pixel .paper .section-title, html.cib-print-bold-pixel .paper .skills-title,
+  html.cib-print-bold-pixel .paper .param-grade, html.cib-print-bold-pixel .paper .sickness-grade,
+  html.cib-print-bold-name .paper .codename, html.cib-print-bold-name .paper .subtitle {
+    -webkit-text-stroke: var(--print-stroke, 0.4px) currentColor;
+    paint-order: stroke fill;
+  }
+  /* Same hairline for the skill names, with its own print option (html.cib-print-bold-skills). */
+  html.cib-print-bold-skills .paper .skill-slot {
+    -webkit-text-stroke: var(--print-stroke, 0.4px) currentColor;
+    paint-order: stroke fill;
   }
   /* ---------- CLASS FIELD PRESET DROPDOWN ---------- */
   .class-field-wrap {
@@ -3637,6 +3686,10 @@ const DEFAULT_LIFE = 6100;
 const DEFAULT_PSYCHE = 8300;
 const DEFAULT_GMP = 1500;
 const DEFAULT_QUOTE = "This Is Your Official Cosplayers In Boxes Membership Card! Please Write Out Your Bio Here To Introduce Yourself! Once You Have Finished, You Can Share Your Card Online, Or Even Print It Out To Carry With You!";
+// Earlier default texts: still counted as untouched, and swapped for the new default when a saved card still holds one.
+const OLD_DEFAULT_QUOTE = "This Is Your Official Cosplayers In Boxes Membership Card! Please Write Out Your Bio Here To Introduce Yourself!\nOnce You Have Finished, You Can Share Your Card Online, Or Even Print It Out Double-Sided To Carry With You!";
+const OLD_DEFAULT_QUOTE_2 = "This Is Your Official Cosplayers In Boxes Membership Card! Please Write Out Your Bio Here To Introduce Yourself! Once You Have Finished, You Can Share Your Card Online, Or Even Print It Out Double-Sided To Carry With You!";
+const LEGACY_DEFAULT_QUOTES = [OLD_DEFAULT_QUOTE, OLD_DEFAULT_QUOTE_2];
 // The scrolling bar at the very bottom of the card, matching the
 // gameplay-tip ticker from the actual Peace Walker Staff Management
 // screen it's modeled after.
@@ -3698,10 +3751,37 @@ function subtitleRoom(state) {
   return Math.max(0, SUBTITLE_MAX_TOTAL - others.reduce((n, s) => n + s.val.length, 0));
 }
 const CLASS_PRESETS = ['Artist', 'Actor', 'Actress', 'Bipedal Weapons Developer', 'Child Soldier', 'Commanding Officer', 'Cook', 'Doctor', 'Elite Commando', 'Engineer', 'Game Designer', 'Hair Stylist', 'Mechanic', 'Medic', 'Nurse', 'Nutritionist', 'Photographer', 'Programmer', 'Researcher', 'Secret Agent', 'Scout', 'Sharpshooter', 'Spy', 'Streamer', 'Student', 'Tactical Cosplayer', 'VTuber'];
+// Occupations unlocked by a cheat code (FOR AMANDA -> 'Mama MGSCon'). They only show in the Occupation drop-down once the
+// code has unlocked them, and are gone again after a refresh (like the watermark unlocks, the code has to be entered again).
+const UNLOCKED_OCC_KEY = 'cib-unlocked-occupations'; // older versions saved the entry here; it is cleared now
+const UNLOCKED_OCC_ORDER = { 'Mama MGSCon': 'Mechanic' }; // where each one sits in the drop-down (just before this entry)
+function addClassPreset(name, listUpdate) {
+  if (CLASS_PRESETS.some(n => n.toLowerCase() === name.toLowerCase())) return false;
+  const before = CLASS_PRESETS.indexOf(UNLOCKED_OCC_ORDER[name]);
+  const at = before >= 0 ? before : CLASS_PRESETS.length;
+  CLASS_PRESETS.splice(at, 0, name);
+  if (listUpdate) listUpdate(name, at);
+  return true;
+}
+try { localStorage.removeItem(UNLOCKED_OCC_KEY); } catch (err) { /* ignore */ }
 const ROLE_PRESETS = ['Amanda Cosplayer', 'Big Boss Cosplayer', 'Code Talker Cosplayer', 'Colonel Volgin Cosplayer', 'Courtney Collins Cosplayer', 'Crying Wolf Cosplayer', 'Cyborg Ninja Cosplayer', 'Cécile Cosplayer', 'Decoy Octopus Cosplayer', 'Dr. Madnar Cosplayer', 'Drebin Cosplayer', 'Ed Cosplayer', 'Elisa Cosplayer', 'Emma Emmerich Cosplayer', 'EVA Cosplayer', 'Fatman Cosplayer', 'Former Prisoner', 'Fortune Cosplayer', 'Genome Soldier Cosplayer', 'Gray Fox Cosplayer', 'Hal Emmerich Cosplayer', 'Haven Trooper Cosplayer', 'Hideo Kojima Cosplayer', 'Holly White Cosplayer', 'Hot Coldman Cosplayer', 'Huey Emmerich Cosplayer', 'Idol Paz Cosplayer', 'Jim Houseman Cosplayer', 'Johnny Sasaki Cosplayer', 'Jonathan Cosplayer', 'Kazuhira Miller Cosplayer', 'Kenneth Baker Cosplayer', 'Laughing Octopus Cosplayer', 'Liquid Ocelot Cosplayer', 'Liquid Snake Cosplayer', 'Little John Cosplayer', 'Lt. Cunningham Cosplayer', 'Major Zero Cosplayer', 'Man on Fire Cosplayer', 'Mei Ling Cosplayer', 'Meryl Silverburgh Cosplayer', 'Military Soldier', 'Mistral Cosplayer', 'Naomi Hunter Cosplayer', 'Nastasha Romanenko Cosplayer', 'Nikolai Sokolov Cosplayer', 'Ocelot Unit Cosplayer', 'Olga Gurlukovich Cosplayer', 'Otacon Cosplayer', 'Para-Medic Cosplayer', 'Parasite Unit Cosplayer', 'Paz Ortega Andrade Cosplayer', 'Pequod Cosplayer', 'Peter Stillman Cosplayer', 'Psycho Mantis Cosplayer', 'Python Cosplayer', 'Quiet Cosplayer', 'Raging Raven Cosplayer', 'Raiden Cosplayer', 'Raikov Cosplayer', 'Revolver Ocelot Cosplayer', 'Richard Ames Cosplayer', 'Rosemary Cosplayer', 'Roy Campbell Cosplayer', 'Samuel Rodrigues Cosplayer', 'Screaming Mantis Cosplayer', 'Sigint Cosplayer', 'Skull Face Cosplayer', 'Sniper Wolf Cosplayer', 'Solid Snake Cosplayer', 'Solidus Snake Cosplayer', 'Steven Armstrong Cosplayer', 'Strangelove Cosplayer', 'Sundowner Cosplayer', 'Sunny Emmerich Cosplayer', 'The Boss Cosplayer', 'The End Cosplayer', 'The Fear Cosplayer', 'The Fury Cosplayer', 'The Pain Cosplayer', 'The Sorrow Cosplayer', 'Vamp Cosplayer', 'Venom Snake Cosplayer', 'Volunteer Soldier', 'Vulcan Raven Cosplayer'];
+// Roles unlocked by a cheat code (FOR AMANDA / TRUE PATRIOTS -> 'MGSCON STAFF'). Same as the unlocked occupations above:
+// only in the Role drop-down once a code has unlocked it, and gone again after a refresh.
+const UNLOCKED_ROLE_KEY = 'cib-unlocked-roles'; // older versions saved the entry here; it is cleared now
+const UNLOCKED_ROLE_ORDER = { 'MGSCON STAFF': 'Military Soldier' }; // sits just before this entry in the drop-down
+function addRolePreset(name, listUpdate) {
+  if (ROLE_PRESETS.some(n => n.toLowerCase() === name.toLowerCase())) return false;
+  const before = ROLE_PRESETS.indexOf(UNLOCKED_ROLE_ORDER[name]);
+  const at = before >= 0 ? before : ROLE_PRESETS.length;
+  ROLE_PRESETS.splice(at, 0, name);
+  if (listUpdate) listUpdate(name, at);
+  return true;
+}
+try { localStorage.removeItem(UNLOCKED_ROLE_KEY); } catch (err) { /* ignore */ }
 const PRONOUNS_PRESETS = ['He/Him', 'He/Them', 'He/They', 'She/Her', 'She/Them', 'She/They', 'They/Them'];
 const HELLDIVERS_PRESETS = ["AC-2 Obedient", "AD-11 Livewire", "AF-50 Noxious Ranger", "Assault Divers", "B-08 Light Gunner", "BFM-16 Tanker", "BP-32 Jackboot", "Camp Divers", "Cat Divers", "CE-07 Demolition Specialist", "CE-67 Titan", "CE-74 Breaker", "Chaos Divers", "Cheese Divers", "CM-21 Trench Paramedic", "CPH-26 Commandant", "CW-4 Arctic Ranger", "Defense Divers", "DS-10 Big Game Hunter", "EX-00 Prototype X", "FS-37 Ravager", "FS-38 Eradicator", "Ghost Divers", "GS-11 Democracy's Deputy", "I-09 Heatseeker", "IE-57 Hell-Bent", "KDM-763 Pacesetter", "Logistics Divers", "O-3 Free Spirit", "PH-9 Predator", "RE-1861 Parade Commander", "Rescue Divers", "RS-20 Constrictor", "RS-89 Shadow Paragon", "RS-100 Sanctioner", "SC-30 Trailblazer Scout", "SC-34 Infiltrator", "SC-37 Legionnaire", "Space Divers", "SR-24 Street Scout", "SS-33 Mimetic Marshal", "SS-500 Pale Prosecutor", "Trench Divers", "UF-16 Inspector"];
 // While the Helldivers watermark is selected, the Role dropdown offers the Helldivers list instead (Occupation is unchanged).
+const HELLDIVERS_DEFAULT_ROLE = 'Helldiver';
 const rolePresets = () => watermarkChoice.val === 'helldivers' ? HELLDIVERS_PRESETS : ROLE_PRESETS;
 const SKILL_PRESETS = ['Acting', 'Air Brushing', 'Animation', 'Athlete', 'Blacksmith', 'Botanist', 'Climber', 'Code Monkey', 'Collector', 'Comedian', 'Cosplay Medic', 'Counselor', 'Crocheting', 'Cybernetics Specialist', 'Electronic Specialist', 'Embroiderer', 'Engineering', 'Foamsmith', 'Food Prepping', 'Green Beret', 'Hacker', 'Hand Sewing ', 'Master Gunsmith', 'Metal Gear Developer', 'MSF Body Builder', 'Musician', 'Networking', 'Nutritionist', 'Pharmacist', 'Physician', 'Podcasting', 'Porter', 'Pro Wrestling Maniac', 'Resident Of Silent Hill', 'Savage Sander', 'Sketch Artist', 'Surgeon', 'Tailor', 'Transportation Specialist', 'Video Editing', 'Voice Acting', 'Wig Styling'];
 const openPresetDropdown = van.state(null);
@@ -3849,7 +3929,7 @@ function applyCardData(data) {
   if (wmSavedOpt && (!wmSavedOpt.secret || SECRET_WM_UNLOCKED[wmSavedOpt.id].val)) watermarkChoice.val = wmSaved;
   if (typeof data.khakiEnabled === 'boolean') khakiEnabled.val = data.khakiEnabled;
   if (typeof data.profileImg === 'string') setProfileImage(data.profileImg);
-  if (typeof data.quote === 'string') quote.val = data.quote.slice(0, QUOTE_MAX);
+  if (typeof data.quote === 'string') quote.val = LEGACY_DEFAULT_QUOTES.includes(data.quote) ? DEFAULT_QUOTE : data.quote.slice(0, QUOTE_MAX);
   if (typeof data.ticker === 'string') ticker.val = data.ticker;
   if (typeof data.pixelIconMode === 'boolean') pixelIconMode.val = data.pixelIconMode;
 
@@ -3975,8 +4055,9 @@ let photoRequested;            // the autosave photo most recently queued for wr
 let photoQueue = Promise.resolve();
 let photoEpoch = 0;            // bumped whenever the photo is set or cleared, so late async loads never overwrite newer choices
 
+let printSwapActive = false;   // true while the Print dialog briefly puts other saved cards on the page: nothing may be autosaved then
 function persistPhoto(photo) {
-  if (!photoReady || photoStoreFailed) return;
+  if (printSwapActive || !photoReady || photoStoreFailed) return;
   const want = photo || null;
   if (want === photoRequested) return;
   photoRequested = want;
@@ -4020,6 +4101,7 @@ function initPhotoStorage() {
 let saveTimer = null;
 function persistNow() {
   clearTimeout(saveTimer);
+  if (printSwapActive) return;
   const data = collectSerializable();
   // The photo is kept out of localStorage once IndexedDB holds it. Until then (first run after the update, or when
   // IndexedDB doesn't work) it stays in the JSON so it can never be lost in between.
@@ -4546,13 +4628,16 @@ function editableInline(tagFn, state, opts = {}) {
 // and `opts.textEl` (an already-built element to wrap, e.g. a skill's
 // SkillIcon-paired editableInline) let callers with their own field
 // element reuse the same dropdown wiring instead of building a plain one.
+const presetDropdowns = {}; // key -> [build functions], so a preset unlocked later can be added to a drop-down already built
 function presetField(state, presets, key, placeholder, opts = {}) {
   const el = opts.textEl || editableInline(span, state, { placeholder, extraClass: opts.extraClass, maxLen: opts.maxLen, autoCapitalize: true });
   el.addEventListener('focus', () => { openPresetDropdown.val = key; });
 
   // `presets` may be a plain array or a function returning one (re-read whenever what it depends on changes).
+  // Each field's `build` is also registered in presetDropdowns, so a preset unlocked later (see addClassPreset / addRolePreset)
+  // can rebuild a drop-down that is already on screen.
   const dropdown = div({ class: () => 'class-dropdown' + (openPresetDropdown.val === key ? ' open' : '') });
-  van.derive(() => {
+  const build = () => {
     const list = typeof presets === 'function' ? presets() : presets;
     dropdown.replaceChildren(...list.map(preset => button({
       type: 'button',
@@ -4568,7 +4653,9 @@ function presetField(state, presets, key, placeholder, opts = {}) {
         openPresetDropdown.val = null;
       },
     }, preset)));
-  });
+  };
+  van.derive(build);
+  (presetDropdowns[key] = presetDropdowns[key] || []).push(build);
   const wrap = span({ class: 'class-field-wrap' }, el, dropdown);
   return wrap;
 }
@@ -4950,8 +5037,12 @@ function applyHalftoneEffect(dataUrl) {
             const avgLum = lumSum / count;
 
             ctx.globalAlpha = avgAlpha;
-            ctx.fillStyle = HALFTONE_LIGHT;
-            ctx.fillRect(x, y, cw, ch);
+            // Khaki switch off (printing on coloured card stock): no khaki paper tone behind the dots, so only the
+            // dark ink dots are drawn and the card stock shows through between them.
+            if (khakiEnabled.val) {
+              ctx.fillStyle = HALFTONE_LIGHT;
+              ctx.fillRect(x, y, cw, ch);
+            }
 
             // Darker source pixels get a bigger ink dot, exactly like a
             // real halftone printing screen - a small overlap allowance
@@ -5809,6 +5900,11 @@ van.derive(() => {
 // Helldivers swaps the Role dropdown list. What the Role held before Helldivers was chosen is
 // remembered and put back when another watermark is selected; choosing Helldivers again brings the Helldivers lists back.
 let roleSnapshot = null;
+// FOR AMANDA puts "Mama MGSCon" in the Occupation. What the Occupation held before is remembered and put back when
+// another watermark is selected; choosing FOR AMANDA again brings "Mama MGSCon" back.
+const MAMA_OCCUPATION = 'Mama MGSCon';
+let occSnapshot = null;
+const isMamaOccupation = v => String(v || '').trim().toLowerCase() === MAMA_OCCUPATION.toLowerCase();
 let lastWatermark = watermarkChoice.val;
 van.derive(() => {
   const w = watermarkChoice.val;
@@ -5817,11 +5913,28 @@ van.derive(() => {
   lastWatermark = w;
   if (w === 'helldivers') {
     roleSnapshot = { role: rolePart.val };
+    // The default Role while the Helldivers watermark is on.
+    rolePart.val = '';
+    rolePart.val = HELLDIVERS_DEFAULT_ROLE.slice(0, subtitleRoom(rolePart));
   } else if (was === 'helldivers' && roleSnapshot) {
     const snap = roleSnapshot;
     roleSnapshot = null;
     rolePart.val = '';
     rolePart.val = snap.role.slice(0, subtitleRoom(rolePart));
+  }
+  if (w === 'mgscon') {
+    if (!occSnapshot && !isMamaOccupation(clsPart.val)) occSnapshot = { cls: clsPart.val };
+    if (!isMamaOccupation(clsPart.val)) {
+      clsPart.val = '';
+      clsPart.val = MAMA_OCCUPATION.slice(0, subtitleRoom(clsPart));
+    }
+  } else if (was === 'mgscon') {
+    if (isMamaOccupation(clsPart.val)) {
+      const prev = occSnapshot ? occSnapshot.cls : '';
+      clsPart.val = '';
+      clsPart.val = prev.slice(0, subtitleRoom(clsPart));
+    }
+    occSnapshot = null;
   }
 });
 // A secret watermark that is no longer unlocked (debug menu switched off, no cheat entered) goes back to the default.
@@ -6054,7 +6167,7 @@ function markUntouchedSkillsForExport(hide) {
 function markUntouchedQuoteForExport(hide) {
   const el = document.querySelector('.quote-box');
   if (!el) return;
-  const untouched = quote.val.trim() === '' || quote.val === DEFAULT_QUOTE;
+  const untouched = quote.val.trim() === '' || quote.val === DEFAULT_QUOTE || LEGACY_DEFAULT_QUOTES.includes(quote.val);
   el.classList.toggle('export-hide-quote-text', hide && untouched);
 }
 
@@ -6329,7 +6442,7 @@ function encodeUncompressedPng(canvas, metaText, cardData) {
   return new Blob([out], { type: 'image/png' });
 }
 
-async function downloadCardPng(triggerBtn) {
+async function downloadCardPng(triggerBtn, opts) {
   const cardEl = document.querySelector('.paper');
   if (!cardEl || typeof modernScreenshot === 'undefined') {
     console.error('modern-screenshot not available or .paper not found');
@@ -6374,6 +6487,11 @@ async function downloadCardPng(triggerBtn) {
   // and capture at an exact, fixed size so every browser produces the same 2560x1462 image.
   cardEl.classList.add('exporting');
   document.documentElement.classList.add('cib-exporting');
+  if (opts && opts.printStroke) document.documentElement.style.setProperty('--print-stroke', opts.printStroke + 'px');
+  if (opts && opts.printBold) document.documentElement.classList.add('cib-print-bold');
+  if (opts && opts.printBoldSkills) document.documentElement.classList.add('cib-print-bold-skills');
+  if (opts && opts.printBoldPixel) document.documentElement.classList.add('cib-print-bold-pixel');
+  if (opts && opts.printBoldName) document.documentElement.classList.add('cib-print-bold-name');
   // The on-screen paper may be larger than the card (it fills the window): capture the real 1280x731 card.
   document.documentElement.style.setProperty('--paper-w', '1280px');
   document.documentElement.style.setProperty('--paper-h', '731px');
@@ -6412,6 +6530,9 @@ async function downloadCardPng(triggerBtn) {
         }
       },
     });
+    // Print instead of download: hand the finished canvas to the printer (the finally block below still restores the page).
+    if (opts && opts.returnCanvas) return canvas;
+    if (opts && opts.print) { printCardCanvas({ current: canvas }, opts); return; }
     // Level-0 (uncompressed) PNG; falls back to the browser's own encoder if anything goes wrong.
     let debugText = '';
     try { debugText = await collectDebugInfo(canvas); } catch (e) { console.error('Debug info failed:', e); }
@@ -6444,6 +6565,11 @@ async function downloadCardPng(triggerBtn) {
     if (fitWrap) fitWrap.style.transform = prevFitTransform;
     cardEl.classList.remove('exporting');
     document.documentElement.classList.remove('cib-exporting');
+    document.documentElement.style.removeProperty('--print-stroke');
+    document.documentElement.classList.remove('cib-print-bold');
+    document.documentElement.classList.remove('cib-print-bold-skills');
+    document.documentElement.classList.remove('cib-print-bold-pixel');
+    document.documentElement.classList.remove('cib-print-bold-name');
     applyMobileScale(); // puts the window-filling paper size back
     markUntouchedSkillsForExport(false);
     markUntouchedQuoteForExport(false);
@@ -6488,7 +6614,8 @@ function collectDownloadReminders() {
     // Nothing written (blank, or still the "Occupation" placeholder text).
     list.push({ id: 'occupation', title: 'DO YOU HAVE A UNIQUE JOB TITLE? ',
       text: 'You have not entered an occupation yet. You can pick one from the drop-down menu, or Type directly into the occupation box and share with us your exact real-life job title.' });
-  } else if (CLASS_PRESETS.some(n => n.toLowerCase() === occ.toLowerCase())) {
+  } else if (CLASS_PRESETS.some(n => n.toLowerCase() === occ.toLowerCase()) && !Object.keys(UNLOCKED_OCC_ORDER).some(n => n.toLowerCase() === occ.toLowerCase())) {
+    // (cheat-code occupations such as "Mama MGSCon" are not ordinary presets, so they get no reminder)
     list.push({ id: 'occupation', title: 'DO YOU HAVE A UNIQUE JOB TITLE? ',
       text: 'Your occupation came from the drop-down list. Do not feel compelled to have to use one of the preset drop-down menu options for your occupation. Feel free to Type directly into the occupation box and share with us your job title.' });
   }
@@ -6531,7 +6658,7 @@ function collectDownloadReminders() {
     list.push({ id: 'skillicons', title: 'DID YOU KNOW YOU CAN CUSTOMIZE YOUR SKILL ICONS?',
       text: 'All of your skills still use the default Special icon. You can click a skill\u2019s icon to choose from six different designs. Each represents one of the core parameters of your membership card. Combat, Research and Development, Mess Hall, Medical and Intel. You can also leave it as is to represent a special icon for any type of roles.' });
   }
-  const bioUntouched = quote.val.trim() === '' || quote.val === DEFAULT_QUOTE;
+  const bioUntouched = quote.val.trim() === '' || quote.val === DEFAULT_QUOTE || LEGACY_DEFAULT_QUOTES.includes(quote.val);
   const bioRows = bioUntouched ? 0 : countBioRowsNow();
   if (bioUntouched || (bioRows > 0 && bioRows <= QUOTE_MAX_ROWS / 2)) {
     list.push({ id: 'bio', title: 'DONT BE SHY! REALLY INTRODUCE YOURSELF!',
@@ -6571,7 +6698,7 @@ function showDownloadReminder(r, index, total) {
     back.type = 'button';
     back.className = 'primary';
     back.textContent = 'Go Back And Edit';
-    actions.append(ignore, back);
+    if (r.blocking) actions.append(back); else actions.append(ignore, back);
     box.append(h, t, actions);
     overlay.appendChild(box);
     const finish = (goOn) => {
@@ -6588,11 +6715,623 @@ function showDownloadReminder(r, index, total) {
   });
 }
 
-async function requestCardDownload(triggerBtn) {
+// ---------- "No Stolen Valor": MGSCON in the codename, occupation, role, pronouns or a skill name ----------
+// Anyone who has not unlocked FOR AMANDA or TRUE PATRIOTS (the debug menu counts as everything unlocked) cannot download a card
+// that has MGSCON in those fields. The check ignores upper/lower case, spaces and punctuation between the letters, accents,
+// look-alike Cyrillic/Greek letters, doubled letters and common symbol swaps ($ or 5 for S, 0 for O, ( or < for C, 9 or 6 for G).
+const STOLEN_VALOR_MAP = { '$': 's', '5': 's', '\u00A7': 's', '0': 'o', '(': 'c', '<': 'c', '[': 'c', '{': 'c', '\u00A2': 'c', '\u00A9': 'c', '9': 'g', '6': 'g',
+  '\u0441': 'c', '\u043E': 'o', '\u0455': 's', '\u043C': 'm', '\u03BF': 'o', '\u0261': 'g', '\u0262': 'g' };
+function mentionsMgscon(text) {
+  let t = String(text || '');
+  try { t = t.normalize('NFKD'); } catch (err) { /* old browser */ }
+  t = t.replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  t = Array.from(t).map(ch => STOLEN_VALOR_MAP[ch] || ch).join('');
+  t = t.replace(/[^a-z]/g, '').replace(/(.)\1+/g, '$1');
+  return t.includes('mgscon');
+}
+function cardUsesMgsconWithoutUnlock() {
+  if (SECRET_WM_UNLOCKED.mgscon.val || SECRET_WM_UNLOCKED.patriots.val) return false;
+  // The Occupation / Role an unlocked code added to the drop-down for good ("Mama MGSCon", "MGSCON STAFF") stay allowed.
+  const earned = (val, presets, order) => Object.keys(order).some(n => presets.includes(n) && n.toLowerCase() === String(val).trim().toLowerCase());
+  const fields = [
+    codename.val,
+    earned(clsPart.val, CLASS_PRESETS, UNLOCKED_OCC_ORDER) ? '' : clsPart.val,
+    earned(rolePart.val, ROLE_PRESETS, UNLOCKED_ROLE_ORDER) ? '' : rolePart.val,
+    pronounsPart.val,
+    ...skills.map(sk => sk.name.val),
+  ];
+  return fields.some(mentionsMgscon);
+}
+
+
+// ---------- Print the card on a business card (home printer) ----------
+// The card is rendered by the same export as the PNG download, then printed as a plain image inside a hidden page
+// whose @page rules fix the paper size and the card's position, so the live page's scaling/rotation never matters.
+//   mode 'single': one 3.5 x 2 in page (printer needs a custom paper size / a 3.5 x 2 in feed) holding cfg.source.
+//   mode 'sheet' : US Letter page; cfg.assign maps a slot (0-9, left to right then top to bottom) to a card, for a 2 x 5
+//                  business card sheet (Avery 5371 / 8371 layout: 0.5 in top margin, 0.75 in side margins, no gaps).
+//   mode 'cut'   : plain paper / card stock cut by hand. 2 x 4 slots (8 cards) 0.25 in apart; every card gets its own cut guides (crop marks or a dashed outline)
+//                  drawn just outside its 3.5 x 2 in edge (touching it, never on it), so cutting along the inside of the dashes leaves a 3.5 x 2 in card.
+// A card is 'current' (what is on screen) or the id of a Memory Card (saved design).
+const PRINT_PREF_KEY = 'cibPrintPrefs';
+function loadPrintPrefs() {
+  const d = { mode: 'sheet', source: 'current', assign: { 0: 'current' }, dx: 0, dy: 0, boldBio: true, boldSkills: true, boldPixel: false, boldName: false, printer: 'laser', cutStyle: 'crop' };
+  try {
+    const saved = JSON.parse(localStorage.getItem(PRINT_PREF_KEY) || '{}');
+    if (!saved.assign) { // older settings: a list of slots (or one slot) that all held the current card
+      const old = Array.isArray(saved.slots) ? saved.slots : (typeof saved.slot === 'number' ? [saved.slot] : null);
+      if (old) { saved.assign = {}; old.forEach(n => { saved.assign[n | 0] = 'current'; }); }
+    }
+    return Object.assign(d, saved);
+  } catch (e) { return d; }
+}
+function savePrintPrefs(p) { try { localStorage.setItem(PRINT_PREF_KEY, JSON.stringify(p)); } catch (e) { /* storage unavailable */ } }
+function cleanNudge(v) { v = parseFloat(v); return isFinite(v) ? Math.max(-0.5, Math.min(0.5, v)) : 0; }
+function cleanSlots(a) {
+  const out = [];
+  (Array.isArray(a) ? a : []).forEach(n => { n = n | 0; if (n >= 0 && n <= 9 && out.indexOf(n) < 0) out.push(n); });
+  return out.sort((x, y) => x - y);
+}
+// Slots that actually hold a card, as numbers.
+// Plain paper with cut lines holds 8 cards (2 x 4) so every card has room for its own cut line; the other layouts hold 10.
+function slotCount(mode) { return mode === 'cut' ? 8 : 10; }
+function assignedSlots(assign, mode) { return cleanSlots(Object.keys(assign || {}).filter(k => assign[k])).filter(n => n < slotCount(mode)); }
+// Distinct cards a print job needs ('current' first, so it is captured before any saved card replaces it).
+function printSources(cfg) {
+  const list = cfg.mode === 'single' ? [cfg.source || 'current'] : assignedSlots(cfg.assign, cfg.mode).map(n => cfg.assign[n]);
+  const uniq = list.filter((v, i) => list.indexOf(v) === i);
+  return uniq.sort((x, y) => (y === 'current') - (x === 'current'));
+}
+
+// Per-printer tuning, for the printer type chosen in the Print dialog. Light text on a dark panel
+// gets thinner as the dark area spreads into it, so the outline on the bio/skill text is sized to how much each kind of printer
+// spreads: ink soaks into the coated 8371 stock and spreads the most, toner on 5371 spreads less. The tone step is applied to the
+// rendered card just before printing: inkjet is eased lighter so heavy dark areas do not over-saturate or smear on slow-drying
+// stock; laser gets a touch more contrast to offset toner's flatter midtones. Tuned separately for each layout (sheet, plain paper, single).
+function printProfile(cfg) {
+  if (!cfg) return { stroke: 0.4, filter: '' };
+  const ink = cfg.printer === 'inkjet';
+  if (cfg.mode === 'cut') {
+    // Plain paper / card stock cut by hand: uncoated paper soaks up the most ink and dulls colour, so inkjet gets the widest
+    // outline and is lightened more but NOT desaturated (the paper already mutes it); laser toner sits on top of plain paper,
+    // so it just gets a little extra contrast and a slim outline.
+    return ink ? { stroke: 0.55, filter: 'brightness(1.06)' } : { stroke: 0.35, filter: 'contrast(1.05)' };
+  }
+  if (cfg.mode === 'single') {
+    // One 3.5 x 2 in card fed through a custom paper size, normally on card stock (less absorbent than plain paper, more than
+    // coated label stock): inkjet sits between the two other layouts; laser keeps the slim outline with a little more contrast
+    // since card stock can leave toner a bit patchy in dark areas.
+    return ink ? { stroke: 0.5, filter: 'brightness(1.05) saturate(0.98)' } : { stroke: 0.35, filter: 'contrast(1.06)' };
+  }
+  // Avery sheet (coated label stock): ink spreads most on the 8371 coating, toner spreads less on the 5371.
+  return ink ? { stroke: 0.5, filter: 'brightness(1.04) saturate(0.96)' } : { stroke: 0.35, filter: 'contrast(1.04)' };
+}
+
+function buildPrintCss(cfg) {
+  const base = 'html,body{margin:0;padding:0;background:transparent}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
+  if (cfg.mode === 'single') {
+    return base + '@page{size:3.5in 2in;margin:0}img{display:block;width:3.5in;height:2in}';
+  }
+  const cut = cfg.mode === 'cut';
+  let rules = '';
+  assignedSlots(cfg.assign, cfg.mode).forEach(slot => {
+    const col = slot % 2, row = Math.floor(slot / 2);
+    const left = (cut ? 0.625 + col * 3.75 : 0.75 + col * 3.5) + cleanNudge(cfg.dx);
+    const top = (cut ? 0.75 + row * 2.25 : 0.5 + row * 2) + cleanNudge(cfg.dy);
+    rules += 'img.s' + slot + '{left:' + left.toFixed(3) + 'in;top:' + top.toFixed(3) + 'in}';
+    if (cut) rules += 'svg.g' + slot + '{left:' + left.toFixed(3) + 'in;top:' + top.toFixed(3) + 'in}';
+  });
+  return base + '@page{size:8.5in 11in;margin:0}img{position:absolute;width:3.5in;height:2in}'
+    + (cut ? 'svg.g{position:absolute;width:3.5in;height:2in;overflow:visible}' : '') + rules;
+}
+
+// canvases: { current: <canvas>, <memory card id>: <canvas> }
+function printCardCanvas(canvases, cfg) {
+  const urls = {};
+  const tone = printProfile(cfg).filter;
+  Object.keys(canvases).forEach(k => {
+    let cv = canvases[k];
+    if (tone) {
+      try {
+        const out = document.createElement('canvas');
+        out.width = cv.width; out.height = cv.height;
+        const ctx = out.getContext('2d');
+        if ('filter' in ctx) { ctx.filter = tone; ctx.drawImage(cv, 0, 0); cv = out; }   // browsers without canvas filters just print unadjusted
+      } catch (e) { /* print the card unadjusted */ }
+    }
+    urls[k] = cv.toDataURL('image/png');
+  });
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+  document.documentElement.appendChild(iframe);
+  const d = iframe.contentDocument;
+  d.open();
+  d.write('<!doctype html><html><head><meta charset="utf-8"><title>Membership cards</title><style>' + buildPrintCss(cfg) + '</style></head><body></body></html>');
+  d.close();
+  const items = cfg.mode === 'single'
+    ? [{ cls: '', src: cfg.source || 'current' }]
+    : assignedSlots(cfg.assign, cfg.mode).map(n => ({ cls: 's' + n, src: cfg.assign[n] }));
+  let pending = items.length;
+  const cleanup = () => { if (iframe.parentNode) iframe.remove(); };
+  const go = () => {
+    try { iframe.contentWindow.addEventListener('afterprint', () => setTimeout(cleanup, 500)); } catch (e) { /* ignore */ }
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+    setTimeout(cleanup, 300000);
+  };
+  items.forEach(it => {
+    const img = d.createElement('img');
+    if (it.cls) img.className = it.cls;
+    img.onload = () => { if (--pending === 0) go(); };
+    img.onerror = cleanup;
+    img.src = urls[it.src];
+    d.body.appendChild(img);
+  });
+  if (cfg.mode === 'cut') {
+    // Cut guides (1 unit = 0.01 in), always entirely OUTSIDE the 3.5 x 2 in card so no ink lands on it.
+    //  'crop'   (straight edge cutter): short marks at each corner, on the extension of the card's edges. Each is 0.08 in long
+    //           and starts 0.03 in from the corner, so neighbouring cards' marks in the 0.25 in gaps stay 0.03 in apart. Line the
+    //           blade up with the marks at both ends; the middle of the mark is exactly on the edge, so the cut is 3.5 x 2 in.
+    //  'dashed' (scissors): a 0.005 in dashed outline whose inner edge sits exactly on the card edge; cutting along its inner
+    //           edge gives exactly 3.5 x 2 in and through its middle is only 0.0025 in (0.06 mm) over.
+    const crop = cfg.cutStyle !== 'dashed';
+    assignedSlots(cfg.assign, cfg.mode).forEach(n => {
+      const svg = makeCutGuideSvg(d, crop);
+      svg.setAttribute('class', 'g g' + n);
+      d.body.appendChild(svg);
+    });
+  }
+}
+
+// One card's cut guides (crop marks or dashed outline), 350 x 200 units = 3.5 x 2 in. Also used by the comparison test page.
+function makeCutGuideSvg(d, crop) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = d.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 350 200');
+  if (crop) {
+    const G = 3, L = 8, W = 350, H = 200;
+    const segs = [];
+    [0, W].forEach(x => [0, H].forEach(y => {
+      const sx = x === 0 ? -1 : 1, sy = y === 0 ? -1 : 1;
+      segs.push([x + sx * G, y, x + sx * (G + L), y]);   // horizontal mark, on the card's top / bottom edge line
+      segs.push([x, y + sy * G, x, y + sy * (G + L)]);   // vertical mark, on the card's left / right edge line
+    }));
+    segs.forEach(q => {
+      const l = d.createElementNS(NS, 'line');
+      l.setAttribute('x1', q[0]); l.setAttribute('y1', q[1]); l.setAttribute('x2', q[2]); l.setAttribute('y2', q[3]);
+      l.setAttribute('stroke', '#555'); l.setAttribute('stroke-width', '0.5');
+      svg.appendChild(l);
+    });
+  } else {
+    const r = d.createElementNS(NS, 'rect');
+    r.setAttribute('x', '-0.25'); r.setAttribute('y', '-0.25'); r.setAttribute('width', '350.5'); r.setAttribute('height', '200.5');
+    r.setAttribute('fill', 'none'); r.setAttribute('stroke', '#555'); r.setAttribute('stroke-width', '0.5'); r.setAttribute('stroke-dasharray', '5 4');
+    svg.appendChild(r);
+  }
+  return svg;
+}
+
+// Waits until the portrait (and its halftone version) of the card now on the page is ready to be photographed.
+async function waitForPortraitReady() {
+  const t0 = Date.now();
+  while (Date.now() - t0 < 6000) {
+    const raw = profileImg.val, shown = profileImgDisplay.val;
+    if (!raw ? !shown : (shown && (!halftoneEnabled.val || shown !== raw))) break;
+    await new Promise(r => setTimeout(r, 60));
+  }
+  const src = profileImgDisplay.val;
+  if (src) { try { const im = new Image(); im.src = src; await im.decode(); } catch (e) { /* ignore */ } }
+  await new Promise(r => setTimeout(r, 150));
+}
+
+// Prints a sheet that holds saved cards: each needed card is put on the page in turn, photographed, and then the card the
+// person was working on is put back exactly as it was. Nothing is autosaved while the cards are swapped (printSwapActive).
+async function runPrintJob(triggerBtn, cfg) {
+  const sources = printSources(cfg);
+  if (triggerBtn) triggerBtn.disabled = true;
+  const waitOverlay = document.createElement('div');
+  waitOverlay.className = 'export-wait-overlay';
+  waitOverlay.setAttribute('role', 'status');
+  waitOverlay.innerHTML = '<div class="export-wait-box">Please Wait While We Prepare Your Cards<div class="export-wait-bar"></div></div>';
+  document.body.appendChild(waitOverlay);
+  const snapshot = collectSerializable();   // the card being worked on, photo included
+  const canvases = {};
+  let failed = null;
+  printSwapActive = true;
+  try {
+    if (sources.includes('current')) {
+      canvases.current = await downloadCardPng(null, { returnCanvas: true, printStroke: printProfile(cfg).stroke, printBold: cfg.boldBio !== false, printBoldSkills: cfg.boldSkills !== false, printBoldPixel: cfg.boldPixel === true, printBoldName: cfg.boldName === true });
+      if (!canvases.current) failed = 'Your current card could not be prepared for printing.';
+    }
+    for (const id of sources) {
+      if (failed || id === 'current') continue;
+      const card = memoryCards.val.find(c => c.id === id);
+      if (!card) { failed = 'A saved card on your sheet could not be found. Open Print Card again and re-pick it.'; break; }
+      const legacyPhoto = replaceCardWith(card.data);
+      if (!legacyPhoto && card.photoStored) {
+        try { const ph = await photoGet(memoryPhotoKey(card.id)); if (typeof ph === 'string' && ph) setProfileImage(ph); } catch (err) { console.warn('Could not read the saved card photo:', err); }
+      }
+      if (cardUsesMgsconWithoutUnlock()) { failed = '"' + card.name + '" has MGSCON on it. Please remove MGSCON from that card first. Do not try to sell the world a lie like Big Boss.'; break; }
+      await waitForPortraitReady();
+      canvases[id] = await downloadCardPng(null, { returnCanvas: true, printStroke: printProfile(cfg).stroke, printBold: cfg.boldBio !== false, printBoldSkills: cfg.boldSkills !== false, printBoldPixel: cfg.boldPixel === true, printBoldName: cfg.boldName === true });
+      if (!canvases[id]) { failed = '"' + card.name + '" could not be prepared for printing.'; break; }
+    }
+  } catch (err) {
+    console.error('Preparing the cards for printing failed:', err);
+    failed = 'Something went wrong while preparing your cards.';
+  } finally {
+    try {
+      replaceCardWith(snapshot);
+      if (snapshot.profileImg && profileImg.val !== snapshot.profileImg) setProfileImage(snapshot.profileImg);
+    } finally {
+      printSwapActive = false;
+      persistNow();
+      waitOverlay.remove();
+      if (triggerBtn) triggerBtn.disabled = false;
+    }
+  }
+  if (failed) { await showDownloadReminder({ title: 'Cannot Print', blocking: true, text: failed }, 0, 1); return; }
+  printCardCanvas(canvases, cfg);
+}
+
+// ---------- Comparison test page: the current card printed several times, each with different text thickening ----------
+// One copy with no thickening, then one copy per Text Thickening button that is lit, then (if more than one is lit) one with all
+// of them together. Every copy is labelled and they all go through the same printer pass on plain paper layout, so any difference
+// on paper comes from the thickening alone. Eight copies fit a page; more are put on further pages.
+const COMPARE_FLAGS = [
+  // [print preference, name shown under the copy, option passed to the card render, lit by default]
+  ['boldSkills', 'Skill Names', 'printBoldSkills', true],
+  ['boldBio', 'Bio Text', 'printBold', true],
+  ['boldPixel', 'Pixel Font Text', 'printBoldPixel', false],
+  ['boldName', 'Codename And Class / Role / Pronouns', 'printBoldName', false],
+];
+function compareVariants(cfg) {
+  const on = COMPARE_FLAGS.filter(f => f[3] ? cfg[f[0]] !== false : cfg[f[0]] === true);
+  const list = [{ id: 'cmp0', label: 'No Thickening (Plain)', flags: {} }];
+  on.forEach((f, i) => list.push({ id: 'cmp' + (i + 1), label: 'Thickened: ' + f[1], flags: { [f[2]]: true } }));
+  if (on.length > 1) {
+    const all = {}; on.forEach(f => { all[f[2]] = true; });
+    list.push({ id: 'cmp' + (on.length + 1), label: 'Thickened: All Lit Buttons Together', flags: all });
+  }
+  return list;
+}
+
+async function runCompareJob(triggerBtn, cfg) {
+  const variants = compareVariants(cfg);
+  if (variants.length < 2) {
+    await showDownloadReminder({ title: 'Nothing To Compare', blocking: true, text: 'Light at least one Text Thickening button first. The test page prints the card plain, then once for each lit button.' }, 0, 1);
+    return;
+  }
+  if (triggerBtn) triggerBtn.disabled = true;
+  const waitOverlay = document.createElement('div');
+  waitOverlay.className = 'export-wait-overlay';
+  waitOverlay.setAttribute('role', 'status');
+  waitOverlay.innerHTML = '<div class="export-wait-box">Please Wait While We Prepare Your Comparison Page<div class="export-wait-bar"></div></div>';
+  document.body.appendChild(waitOverlay);
+  const canvases = {};
+  let failed = null;
+  try {
+    for (const v of variants) {
+      canvases[v.id] = await downloadCardPng(null, Object.assign({ returnCanvas: true, printStroke: printProfile(cfg).stroke }, v.flags));
+      if (!canvases[v.id]) { failed = 'Your current card could not be prepared for printing.'; break; }
+    }
+  } catch (err) {
+    console.error('Preparing the comparison page failed:', err);
+    failed = 'Something went wrong while preparing your cards.';
+  } finally {
+    waitOverlay.remove();
+    if (triggerBtn) triggerBtn.disabled = false;
+  }
+  if (failed) { await showDownloadReminder({ title: 'Cannot Print', blocking: true, text: failed }, 0, 1); return; }
+  printComparePage(canvases, variants, cfg);
+}
+
+function printComparePage(canvases, variants, cfg) {
+  const tone = printProfile(cfg).filter;
+  const urls = {};
+  variants.forEach(v => {
+    let cv = canvases[v.id];
+    if (tone) {
+      try {
+        const out = document.createElement('canvas');
+        out.width = cv.width; out.height = cv.height;
+        const ctx = out.getContext('2d');
+        if ('filter' in ctx) { ctx.filter = tone; ctx.drawImage(cv, 0, 0); cv = out; }
+      } catch (e) { /* print the card unadjusted */ }
+    }
+    urls[v.id] = cv.toDataURL('image/png');
+  });
+  const css = 'html,body{margin:0;padding:0;background:transparent}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+    + '@page{size:8.5in 11in;margin:0}'
+    + '.pg{position:relative;width:8.5in;height:11in;overflow:hidden;break-after:page;page-break-after:always}'
+    + '.pg:last-child{break-after:auto;page-break-after:auto}'
+    + 'img{position:absolute;width:3.5in;height:2in}svg.g{position:absolute;width:3.5in;height:2in;overflow:visible}'
+    + '.lb{position:absolute;width:3.5in;text-align:center;font:7pt/1 Arial,Helvetica,sans-serif;color:#222;white-space:nowrap}'
+    + '.hd{position:absolute;left:0.625in;top:0.3in;font:8pt/1 Arial,Helvetica,sans-serif;color:#222}';
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+  document.documentElement.appendChild(iframe);
+  const d = iframe.contentDocument;
+  d.open();
+  d.write('<!doctype html><html><head><meta charset="utf-8"><title>Thickening comparison</title><style>' + css + '</style></head><body></body></html>');
+  d.close();
+  const perPage = 8, pageCount = Math.ceil(variants.length / perPage);
+  const printerName = cfg.printer === 'inkjet' ? 'Inkjet Printer' : 'Laser Printer';
+  const dx = cleanNudge(cfg.dx), dy = cleanNudge(cfg.dy);
+  let pending = variants.length;
+  const cleanup = () => { if (iframe.parentNode) iframe.remove(); };
+  const go = () => {
+    try { iframe.contentWindow.addEventListener('afterprint', () => setTimeout(cleanup, 500)); } catch (e) { /* ignore */ }
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+    setTimeout(cleanup, 300000);
+  };
+  for (let pg = 0; pg < pageCount; pg++) {
+    const page = d.createElement('div');
+    page.className = 'pg';
+    const hd = d.createElement('div');
+    hd.className = 'hd';
+    hd.textContent = 'Thickening Comparison Test - ' + printerName + ' - Page ' + (pg + 1) + ' Of ' + pageCount + ' - Print At Actual Size';
+    page.appendChild(hd);
+    variants.slice(pg * perPage, pg * perPage + perPage).forEach((v, i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      const left = 0.625 + col * 3.75 + dx, top = 0.75 + row * 2.25 + dy;
+      const img = d.createElement('img');
+      img.style.left = left.toFixed(3) + 'in'; img.style.top = top.toFixed(3) + 'in';
+      img.onload = () => { if (--pending === 0) go(); };
+      img.onerror = cleanup;
+      img.src = urls[v.id];
+      page.appendChild(img);
+      const guide = makeCutGuideSvg(d, cfg.cutStyle !== 'dashed');
+      guide.setAttribute('class', 'g');
+      guide.style.left = left.toFixed(3) + 'in'; guide.style.top = top.toFixed(3) + 'in';
+      page.appendChild(guide);
+      const lb = d.createElement('div');
+      lb.className = 'lb';
+      lb.textContent = v.label;
+      lb.style.left = left.toFixed(3) + 'in'; lb.style.top = (top + 2.08).toFixed(3) + 'in';
+      page.appendChild(lb);
+    });
+    d.body.appendChild(page);
+  }
+}
+
+let printDialogOpen = false;
+function showPrintDialog() {
+  return new Promise(resolve => {
+    try { refreshMemoryCards(); } catch (e) { /* the list that is already loaded is used */ }
+    const prefs = loadPrintPrefs();
+    const cardName = id => {
+      if (id === 'current') return 'Current Card';
+      const c = memoryCards.val.find(m => m.id === id);
+      return c ? c.name : null;
+    };
+    // Forget saved cards that were deleted since the sheet was last set up.
+    const cleanPrefs = () => {
+      prefs.assign = prefs.assign || {};
+      Object.keys(prefs.assign).forEach(k => { if (!prefs.assign[k] || !cardName(prefs.assign[k])) delete prefs.assign[k]; });
+      if (!cardName(prefs.source)) prefs.source = 'current';
+    };
+    cleanPrefs();
+
+    const overlay = document.createElement('div');
+    overlay.className = 'export-reminder-overlay';
+    const box = document.createElement('div');
+    box.className = 'export-reminder-box print-dlg-box';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', 'Print card');
+    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const btn = (text, onclick, cls) => { const b = mk('button', cls, text); b.type = 'button'; b.addEventListener('click', onclick); return b; };
+
+    const title = mk('h2', 'export-reminder-title', 'Print Card');
+    const layoutHead = mk('h3', null, 'Layout');
+    const modeRow = mk('div', 'print-dlg-row');
+    const sheetBtn = btn('Business Card Sheet (Letter)', () => setMode('sheet'));
+    const cutBtn = btn('Plain Paper With Cut Lines', () => setMode('cut'));
+    modeRow.append(sheetBtn, cutBtn);
+    // Avery publishes one layout for both (5371 laser, 8371 inkjet), so the positions are the same; the choice picks the
+    // product and keeps a separate nudge for each printer type, since inkjet and laser feed paper differently.
+    const printerHead = mk('h3', null, 'Printer Type');
+    const printerRow = mk('div', 'print-dlg-row');
+    const laserBtn = btn('Laser Printer (Avery 5371)', () => setPrinter('laser'));
+    const inkjetBtn = btn('Inkjet Printer (Avery 8371)', () => setPrinter('inkjet'));
+    printerRow.append(laserBtn, inkjetBtn);
+    // Older saved settings had a separate button for each of these: keep a group lit if any of its old buttons was.
+    if (prefs.boldPixel === undefined) prefs.boldPixel = ['boldStats', 'boldSick', 'boldGmp', 'boldTitles', 'boldGrades'].some(k => prefs[k] === true);
+    if (prefs.boldName === undefined) prefs.boldName = ['boldSubtitle', 'boldCodename'].some(k => prefs[k] === true);
+    if (prefs.mode === 'single') prefs.mode = 'sheet';   // the single card layout is no longer offered; saved choices fall back to the sheet
+    prefs.printer = prefs.printer === 'inkjet' ? 'inkjet' : 'laser';
+    prefs.nudge = prefs.nudge || {};
+    ['laser', 'inkjet'].forEach(k => { prefs.nudge[k] = prefs.nudge[k] || { dx: cleanNudge(prefs.dx), dy: cleanNudge(prefs.dy) }; });
+    const nudgeInputs = {};
+    const cutHead = mk('h3', null, 'Cutting Method');
+    const cutRow = mk('div', 'print-dlg-row');
+    const cropBtn = btn('Straight Edge Cutter (Crop Marks)', () => setCutStyle('crop'));
+    const dashBtn = btn('Scissors (Dashed Outline)', () => setCutStyle('dashed'));
+    cutRow.append(cropBtn, dashBtn);
+    prefs.cutStyle = prefs.cutStyle === 'dashed' ? 'dashed' : 'crop';
+
+    // Which card is placed: the one on screen or any saved Memory Card.
+    const pickHead = mk('h3', null, 'Card to print');
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', 'Card to print');
+    select.addEventListener('change', () => { prefs.source = select.value; refresh(); });
+    const memNote = mk('p', 'print-dlg-note');
+    const fillSelect = () => {
+      select.textContent = '';
+      const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; select.appendChild(o); };
+      add('current', 'Current Card (What Is On Screen)');
+      memoryCards.val.slice().sort((a, b) => b.savedAt - a.savedAt).forEach(c => add(c.id, 'Saved: ' + c.name));
+      select.value = cardName(prefs.source) ? prefs.source : 'current';
+      memNote.textContent = memoryCards.val.length ? '' : 'Cards saved to a Memory Card appear in this list, so one sheet can hold different cards.';
+    };
+
+    const sheetPart = mk('div');
+    const slotHead = mk('h3', null, 'Tap a slot to place the card above (tap again to remove)');
+    const grid = mk('div', 'print-slot-grid');
+    const slotBtns = [];
+    for (let i = 0; i < 10; i++) {
+      const b = btn('', () => {
+        if (prefs.assign[i] === prefs.source) delete prefs.assign[i]; else prefs.assign[i] = prefs.source;
+        refresh();
+      });
+      slotBtns.push(b); grid.appendChild(b);
+    }
+    const quick = mk('div', 'print-dlg-row');
+    quick.style.marginTop = '8px';
+    quick.append(btn('Fill all with this card', () => { for (let i = 0; i < slotCount(prefs.mode); i++) prefs.assign[i] = prefs.source; refresh(); }),
+                 btn('Clear all', () => { prefs.assign = {}; refresh(); }));
+    const nudgeHead = mk('h3', null, 'Nudge if it lands off the cut guides (inches)');
+    const nudge = mk('div', 'print-dlg-nudge');
+    const mkNum = (label, key) => {
+      const l = mk('label', null, label);
+      const inp = document.createElement('input');
+      inp.type = 'number'; inp.step = '0.01'; inp.min = '-0.5'; inp.max = '0.5';
+      inp.value = String(cleanNudge(prefs.nudge[prefs.printer][key]));
+      inp.addEventListener('input', () => { prefs.nudge[prefs.printer][key] = cleanNudge(inp.value); });
+      nudgeInputs[key] = inp;
+      l.appendChild(inp); return l;
+    };
+    nudge.append(mkNum('Left (-) / Right (+)', 'dx'), mkNum('Up (-) / Down (+)', 'dy'));
+    sheetPart.append(slotHead, grid, quick, nudgeHead, nudge);
+
+    const boldHead = mk('h3', null, 'Text Thickening');
+    const boldRow = mk('div', 'print-dlg-row');
+    // Toggle buttons: lit ('on') = the hairline outline is added to that text in the printed copy only.
+    // defOn: lit by default (bio, skills); the others start off until they have been seen on paper.
+    const toggleBtn = (text, key, tip, defOn = true) => {
+      const isOn = () => defOn ? prefs[key] !== false : prefs[key] === true;
+      const b = btn(text, () => { prefs[key] = !isOn(); b.classList.toggle('on', isOn()); });
+      b.classList.toggle('on', isOn());
+      b.title = tip;
+      return b;
+    };
+    boldRow.append(
+      toggleBtn('Thicken Skill Names For Print', 'boldSkills', 'Adds a hairline outline in the text colour to the skill names, in the printed copy only'),
+      toggleBtn('Thicken Bio Text For Print', 'boldBio', 'Adds a hairline outline in the text colour to the bio text, in the printed copy only'),
+      toggleBtn('Thicken Pixel Font Text (Stats, GMP, Titles, Grades)', 'boldPixel', 'Adds a hairline outline to everything drawn in the pixel font at the same size: stat bar labels and values, the GMP label, the <PARAMETERS> / <SICKNESSES> / <SKILLS> headings, param grades and sickness grades. Printed copy only. The pixel font can look softer, so check a test print.', false),
+      toggleBtn('Thicken Codename And Class / Role / Pronouns', 'boldName', 'Adds a hairline outline to the codename and the Class / Role / Pronouns line, which share the same font and size. Printed copy only.', false)
+    );
+    const cmpHead = mk('h3', null, 'Comparison Test Page');
+    const cmpRow = mk('div', 'print-dlg-row');
+    const cmpBtn = btn('Print Comparison Test Page (Current Card)', () => {
+      cleanPrefs();
+      const assign = { 0: 'current' };
+      const cfg = { mode: prefs.mode === 'single' ? 'single' : (prefs.mode === 'cut' ? 'cut' : 'sheet'), source: prefs.source, assign, printer: prefs.printer, cutStyle: prefs.cutStyle === 'dashed' ? 'dashed' : 'crop', nudge: prefs.nudge, dx: cleanNudge(prefs.nudge[prefs.printer].dx), dy: cleanNudge(prefs.nudge[prefs.printer].dy), boldBio: prefs.boldBio !== false, boldSkills: prefs.boldSkills !== false, boldPixel: prefs.boldPixel === true, boldName: prefs.boldName === true };
+      cfg.mode = 'cut'; cfg.compare = true;
+      savePrintPrefs(prefs);
+      finish(cfg);
+    });
+    cmpBtn.title = 'Prints the card on one plain paper page: once with no thickening, then once for each lit Text Thickening button, each labelled, so you can compare them on paper. Uses the printer type and cutting method chosen above.';
+    cmpRow.appendChild(cmpBtn);
+    const note = mk('p', 'print-dlg-note');
+    const actions = mk('div', 'export-reminder-actions');
+    actions.style.marginTop = '18px';
+    const cancel = btn('Cancel', () => finish(null));
+    const go = btn('Print', () => {
+      cleanPrefs();
+      const assign = {};
+      assignedSlots(prefs.assign, prefs.mode).forEach(n => { assign[n] = prefs.assign[n]; });
+      const cfg = { mode: prefs.mode === 'single' ? 'single' : (prefs.mode === 'cut' ? 'cut' : 'sheet'), source: prefs.source, assign, printer: prefs.printer, cutStyle: prefs.cutStyle === 'dashed' ? 'dashed' : 'crop', nudge: prefs.nudge, dx: cleanNudge(prefs.nudge[prefs.printer].dx), dy: cleanNudge(prefs.nudge[prefs.printer].dy), boldBio: prefs.boldBio !== false, boldSkills: prefs.boldSkills !== false, boldPixel: prefs.boldPixel === true, boldName: prefs.boldName === true };
+      if (cfg.mode !== 'single' && !assignedSlots(cfg.assign, cfg.mode).length) return;
+      savePrintPrefs(cfg);
+      finish(cfg);
+    }, 'primary');
+    actions.append(cancel, go);
+
+    function setMode(m) { prefs.mode = m; refresh(); }
+    function setCutStyle(k) { prefs.cutStyle = k; refresh(); }
+    function setPrinter(k) {
+      prefs.printer = k;
+      Object.keys(nudgeInputs).forEach(key => { nudgeInputs[key].value = String(cleanNudge(prefs.nudge[k][key])); });
+      refresh();
+    }
+    function refresh() {
+      const sheet = prefs.mode !== 'single';
+      const cut = prefs.mode === 'cut';
+      sheetBtn.classList.toggle('on', sheet && !cut);
+      cutBtn.classList.toggle('on', cut);
+      sheetPart.style.display = sheet ? '' : 'none';
+      printerRow.style.display = '';
+      cutRow.style.display = cut ? '' : 'none';
+      cutHead.style.display = cut ? '' : 'none';
+      cropBtn.classList.toggle('on', prefs.cutStyle !== 'dashed');
+      dashBtn.classList.toggle('on', prefs.cutStyle === 'dashed');
+      laserBtn.textContent = sheet && !cut ? 'Laser Printer (Avery 5371)' : 'Laser Printer';
+      inkjetBtn.textContent = sheet && !cut ? 'Inkjet Printer (Avery 8371)' : 'Inkjet Printer';
+      laserBtn.classList.toggle('on', prefs.printer === 'laser');
+      inkjetBtn.classList.toggle('on', prefs.printer === 'inkjet');
+      slotBtns.forEach((b, i) => {
+        b.style.display = i < slotCount(prefs.mode) ? '' : 'none';
+        const id = prefs.assign[i];
+        const name = id ? cardName(id) : null;
+        b.textContent = name ? (i + 1) + ': ' + name : 'Slot ' + (i + 1);
+        b.title = name ? 'Slot ' + (i + 1) + ': ' + name : 'Slot ' + (i + 1) + ' (empty)';
+        b.classList.toggle('on', !!name);
+      });
+      const n = assignedSlots(prefs.assign, prefs.mode).length;
+      go.textContent = sheet ? (n === 0 ? 'Pick a slot' : n === 1 ? 'Print' : 'Print ' + n + ' cards') : 'Print';
+      go.disabled = sheet && n === 0;
+      go.style.opacity = go.disabled ? '0.5' : '';
+      note.textContent = (cut
+        ? 'Prints up to 8 cards on a US Letter page, spaced apart, each with ' + (prefs.cutStyle === 'dashed' ? 'a dashed outline touching its edge from the outside, so no ink lands on the card: cut through the middle of the dashes (or along their inside edge) for a 3.5 x 2 in card. ' : 'short crop marks at its corners, outside the card, so no ink lands on it: line a straight edge cutter up with the marks at both ends of each cut for a 3.5 x 2 in card. ') + 'Use plain paper or card stock. '
+        : sheet
+        ? 'Prints each placed card on a US Letter page at the Avery ' + (prefs.printer === 'inkjet' ? '8371 (inkjet)' : '5371 (laser)') + ' positions. Load the sheet as the printer expects it (test on plain paper first). '
+        : 'Prints one card on a 3.5 x 2 in page. Your printer must be able to feed that size (custom paper size). ')
+        + 'Saved cards are put on screen for a moment while they are prepared, then your current card comes straight back. '
+        + 'In the print window choose: Actual size / 100% (not Fit to page), Margins: None, and Background graphics on.';
+    }
+    fillSelect();
+    refresh();
+    // The saved-card list may finish loading just after the dialog opens.
+    const t = setTimeout(() => { if (overlay.parentNode) { fillSelect(); refresh(); } }, 600);
+
+    box.append(title, layoutHead, modeRow, printerHead, printerRow, cutHead, cutRow, pickHead, select, memNote, sheetPart, boldHead, boldRow, cmpHead, cmpRow, note, actions);
+    overlay.appendChild(box);
+    const finish = (cfg) => { clearTimeout(t); document.removeEventListener('keydown', onKey, true); overlay.remove(); resolve(cfg); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); finish(null); } };
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(overlay);
+    go.focus();
+  });
+}
+
+async function requestCardPrint(triggerBtn) {
+  if (printDialogOpen || downloadReminderOpen) return;
+  printDialogOpen = true;
+  let cfg;
+  try { cfg = await showPrintDialog(); } finally { printDialogOpen = false; }
+  if (!cfg) return;
+  // Same checks as a download (No Stolen Valor, reminders) for the current card, then the cards are rendered and sent to the printer.
+  await requestCardDownload(triggerBtn, Object.assign({ print: true, printStroke: printProfile(cfg).stroke, printBold: cfg.boldBio !== false, printBoldSkills: cfg.boldSkills !== false, printBoldPixel: cfg.boldPixel === true, printBoldName: cfg.boldName === true }, cfg));
+}
+
+function PrintButton() {
+  const btn = button({
+    class: 'print-btn',
+    'aria-label': 'Print card on a business card',
+    title: 'Print card on a business card',
+    onclick: (e) => requestCardPrint(e.currentTarget),
+  });
+  btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>';
+  return btn;
+}
+
+async function requestCardDownload(triggerBtn, opts) {
   if (downloadReminderOpen) return;
   downloadReminderOpen = true;
+  const usesCurrent = !(opts && opts.print) || printSources(opts).includes('current'); // saved cards on the sheet are checked as they are loaded
   try {
-    const pending = collectDownloadReminders().filter(r => !shownDownloadReminders.has(r.id));
+    // Shown every time (never once-only) and with no way to carry on: the card cannot be downloaded until MGSCON is removed.
+    if (usesCurrent && cardUsesMgsconWithoutUnlock()) {
+      await showDownloadReminder({ title: 'No Stolen Valor', blocking: true,
+        text: 'Please remove MGSCON from your bio. Do not try to sell the world a lie like Big Boss.' }, 0, 1);
+      return;
+    }
+    const pending = (usesCurrent ? collectDownloadReminders() : []).filter(r => !shownDownloadReminders.has(r.id));
     for (let i = 0; i < pending.length; i++) {
       shownDownloadReminders.add(pending[i].id);
       const goOn = await showDownloadReminder(pending[i], i, pending.length);
@@ -6601,7 +7340,9 @@ async function requestCardDownload(triggerBtn) {
   } finally {
     downloadReminderOpen = false;
   }
-  await downloadCardPng(triggerBtn);
+  if (opts && opts.compare) { await runCompareJob(triggerBtn, opts); return; }
+  if (opts && opts.print && !(printSources(opts).length === 1 && printSources(opts)[0] === 'current')) await runPrintJob(triggerBtn, opts);
+  else await downloadCardPng(triggerBtn, opts);
 }
 
 function DownloadButton() {
@@ -6717,6 +7458,8 @@ const TUTORIAL_STEPS = [
     text: 'Reset Card puts every field back to the default template. This cannot be undone, so use it only when necessary or if an update for the tool is available and the reset is recommended by Major Tommy.' },
   { title: 'DOWNLOAD', sel: '.download-btn',
     text: 'If you are happy with your card and want to share it with others; Press this button to save it as a PNG image.' },
+  { title: 'PRINT', sel: '.print-btn',
+    text: 'Want a real card? Press this button to print it on one business card, or fill a business card sheet with your card and any cards you saved to a Memory Card, from your home printer.' },
   { title: 'VR MISSION COMPLETED', text: 'That is all you need to know about the tool. You are ready to go out into the field as proud member of Cosplayers In Boxes! Press the ? button at the top any time to run this tutorial again.' },
 ];
 
@@ -7279,14 +8022,30 @@ function cheatUnlock(code) {
   }
   if (code.id === 'mgscon' || code.id === 'patriots') {
     if (code.id === 'patriots') patriotsUnlocked.val = true; else mgsconUnlocked.val = true;
+    roleSnapshot = null; // leaving Helldivers for this watermark: do not let the Helldivers swap put the old Role back over MGSCON STAFF
     watermarkChoice.val = code.id; // added to the card straight away
     // The Role on the card becomes MGSCON STAFF. Occupation + Role + Pronouns share one character budget, so if the old
     // Role was shorter than this and the line is already full, the end of the Occupation is trimmed to make room.
     const staffRole = 'MGSCON STAFF';
-    rolePart.val = '';
-    const roleRoom = subtitleRoom(rolePart);
-    if (roleRoom < staffRole.length) clsPart.val = clsPart.val.slice(0, Math.max(0, clsPart.val.length - (staffRole.length - roleRoom)));
-    rolePart.val = staffRole;
+    // FOR AMANDA and TRUE PATRIOTS both add MGSCON STAFF to the Role drop-down (until the page is refreshed).
+    addRolePreset(staffRole, () => (presetDropdowns.role || []).forEach(rebuild => rebuild()));
+    if (code.id === 'mgscon') {
+      // FOR AMANDA also replaces the Occupation with "Mama MGSCon" and adds it to the Occupation drop-down (until the page is refreshed).
+      const mama = 'Mama MGSCon';
+      if (!isMamaOccupation(clsPart.val)) occSnapshot = { cls: clsPart.val }; // put back when another watermark is selected
+      addClassPreset(mama, () => (presetDropdowns.class || []).forEach(rebuild => rebuild()));
+      clsPart.val = mama;
+      rolePart.val = '';
+      const room = subtitleRoom(rolePart);
+      // Occupation and Role are fixed here, so if the line is still too full the end of the Pronouns is trimmed.
+      if (room < staffRole.length) pronounsPart.val = pronounsPart.val.slice(0, Math.max(0, pronounsPart.val.length - (staffRole.length - room)));
+      rolePart.val = staffRole;
+    } else {
+      rolePart.val = '';
+      const roleRoom = subtitleRoom(rolePart);
+      if (roleRoom < staffRole.length) clsPart.val = clsPart.val.slice(0, Math.max(0, clsPart.val.length - (staffRole.length - roleRoom)));
+      rolePart.val = staffRole;
+    }
   }
   cheatPlayUnlock(code.id);
   // Give the picker a moment to show the new option before pointing at it.
@@ -7402,6 +8161,7 @@ function EditorUI() {
       onclick: () => { dialogOpen.val = true; },
     }, span({}), span({}), span({})),
     DownloadButton(),
+    PrintButton(),
     DiscordButton(),
     InstagramButton(),
     LinktreeButton(),
@@ -7473,6 +8233,9 @@ window.addEventListener('resize', drawAllSickHatches);
 // Repaint the hatch cells' khaki base whenever the toggle changes.
 van.derive(() => { khakiEnabled.val; watermarkChoice.val; requestAnimationFrame(() => requestAnimationFrame(drawAllSickHatches)); });
 van.derive(() => { document.documentElement.classList.toggle('khaki-off', !khakiEnabled.val); });
+// The halftone's light khaki tone depends on the khaki switch, so redo the halftone whenever the switch changes
+// (checkbox, loading a saved card, RESET CARD). Deferred so this derive only tracks khakiEnabled.
+van.derive(() => { khakiEnabled.val; setTimeout(() => { if (halftoneEnabled.val && profileImg.val) refreshProfileDisplay(); }, 0); });
 
 // ---------- mobile scaling ----------
 // .paper is a fixed 1280px-wide design (grid columns, em-based font
