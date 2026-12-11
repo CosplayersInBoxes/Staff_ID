@@ -1425,6 +1425,14 @@ a {
   }
   .flip-curtain.shut { transform: scaleX(1); pointer-events: auto; }
   @media (prefers-reduced-motion: reduce) { .flip-curtain { transition: none; } }
+  /* Peace Walker rings (WebM with alpha) played over the curtain while flipping, on non-Apple devices */
+  .flip-logo {
+    position: fixed; left: 50%; top: 50%; z-index: 4001; pointer-events: none;
+    width: min(60vmin, 480px); height: min(60vmin, 480px);
+    transform: translate(-50%, -50%); object-fit: contain;
+    opacity: 0; transition: opacity 0.15s ease;
+  }
+  .flip-logo.on { opacity: 1; }
   .hamburger-btn:hover, .download-btn:hover, .discord-btn:hover, .instagram-btn:hover, .linktree-btn:hover, .tutorial-btn:hover, .print-btn:hover, .flip-btn:hover {
     color: var(--cc-green);
     background: var(--cc-panel-hi);
@@ -8662,16 +8670,76 @@ function flipCurtainTo(shut) {
   });
 }
 
+// ---- Flip animation: the Peace Walker rings (WebM with alpha) play over the curtain on non-Apple devices ----
+// Apple devices (iPhone / iPad / Mac) keep the plain curtain for now: Safari does not play VP9 alpha.
+// Keep peace_walker_vp9_alpha.webm in the same folder as this page. If it is missing, cannot play, or the person
+// prefers reduced motion, the flip falls back to the plain curtain.
+const FLIP_LOGO_SRC = 'peace_walker_vp9_alpha.webm';
+const FLIP_LOGO_MIN_MS = 1400; // show the rings for at least this long so the animation is actually seen
+const flipIsApple = /iPhone|iPad|iPod|Macintosh|Mac OS X/i.test(navigator.userAgent) ||
+  /^(Mac|iP)/.test(navigator.platform || '') ||
+  ((navigator.platform || '') === 'MacIntel' && navigator.maxTouchPoints > 1);
+let flipLogoEl = null, flipLogoBroken = false;
+
+function flipLogoUsable() {
+  if (flipIsApple || flipLogoBroken) return false;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  try { return !!document.createElement('video').canPlayType('video/webm; codecs="vp9"'); } catch (err) { return false; }
+}
+
+function flipLogoPrepare() {
+  if (flipLogoEl) return flipLogoEl;
+  if (!flipLogoUsable()) return null;
+  const v = document.createElement('video');
+  v.className = 'flip-logo';
+  v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true;
+  v.preload = 'auto'; v.disablePictureInPicture = true; v.tabIndex = -1;
+  v.setAttribute('aria-hidden', 'true');
+  v.addEventListener('error', () => { flipLogoBroken = true; v.remove(); flipLogoEl = null; });
+  v.src = FLIP_LOGO_SRC;
+  document.body.appendChild(v);
+  flipLogoEl = v;
+  return v;
+}
+// Start downloading the video as soon as the flip button is approached, so it is ready when it is clicked.
+['pointerover', 'focusin'].forEach(ev => document.addEventListener(ev, e => {
+  if (e.target && e.target.closest && e.target.closest('.flip-btn')) flipLogoPrepare();
+}));
+
+async function flipLogoStart() {
+  const v = flipLogoPrepare();
+  if (!v) return 0;
+  if (v.readyState < 3) {
+    await new Promise(res => { const f = () => { v.removeEventListener('canplay', f); res(); }; v.addEventListener('canplay', f); setTimeout(res, 1500); });
+  }
+  if (flipLogoBroken || !flipLogoEl || v.readyState < 3) return 0;
+  try { v.currentTime = 0; await v.play(); } catch (err) { return 0; }
+  v.classList.add('on');
+  return performance.now();
+}
+
+async function flipLogoStop(startedAt) {
+  const v = flipLogoEl;
+  if (!v || !startedAt) return;
+  const wait = FLIP_LOGO_MIN_MS - (performance.now() - startedAt);
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  v.classList.remove('on');
+  await new Promise(r => setTimeout(r, 160));
+  v.pause();
+}
+
 async function flipTo(side) {
   const toBack = side === 'back';
   if (flipBusy || toBack === onBack) return;
   flipBusy = true;
   const root = document.documentElement;
   const appEl = document.getElementById('app');
+  let logoAt = 0;
   try {
     dialogOpen.val = false;
     dismissUndoToast();
     await flipCurtainTo(true);
+    logoAt = await flipLogoStart();
     if (toBack) {
       const frame = await loadBackMaker();
       try { // the back maker uses the same yellow / green menu theme as this page
@@ -8711,6 +8779,7 @@ async function flipTo(side) {
     console.warn('Could not flip the card maker:', err);
     showUndoToast('Could not open the card back maker.', () => {}, 6000, 'OK');
   } finally {
+    try { await flipLogoStop(logoAt); } catch (err) { /* the rings are only decoration */ }
     await flipCurtainTo(false);
     flipBusy = false;
   }
