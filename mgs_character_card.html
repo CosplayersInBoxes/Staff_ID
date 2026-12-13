@@ -419,6 +419,13 @@ a {
     background: #35352d; color: #e8e4cf; border: 2px solid #b8b79e;
     font-size: 20px !important; letter-spacing: 2px !important; line-height: 1.5 !important; text-transform: uppercase;
   }
+  /* Peace Walker rings, played behind the "Please Wait" box while the card downloads */
+  .ring-logo {
+    position: absolute; left: 50%; top: 50%; pointer-events: none;
+    width: min(92vmin, 760px); height: min(92vmin, 760px);
+    transform: translate(-50%, -50%); object-fit: contain;
+  }
+  .export-wait-box { position: relative; z-index: 1; }
   .export-wait-bar { height: 6px; margin-top: 16px; background: #1c1c1c; overflow: hidden; }
   .export-wait-bar::after {
     content: ''; display: block; height: 100%; width: 35%; background: #ff1a14;
@@ -1418,21 +1425,7 @@ a {
   /* ---------- Flip between the card front maker (this page) and the embedded card back maker ---------- */
   .back-frame { position: fixed; left: 0; top: 0; width: 100%; height: 100%; border: 0; z-index: 3000; background: #b8b8a0; visibility: hidden; pointer-events: none; }
   .back-frame.show { visibility: visible; pointer-events: auto; }
-  .flip-curtain {
-    position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 4000; pointer-events: none;
-    background: linear-gradient(90deg, #8f8f78, #b8b8a0 50%, #8f8f78);
-    transform: scaleX(0); transition: transform 0.2s ease-in;
-  }
-  .flip-curtain.shut { transform: scaleX(1); pointer-events: auto; }
-  @media (prefers-reduced-motion: reduce) { .flip-curtain { transition: none; } }
-  /* Peace Walker rings (WebM with alpha) played over the curtain while flipping, on non-Apple devices */
-  .flip-logo {
-    position: fixed; left: 50%; top: 50%; z-index: 4001; pointer-events: none;
-    width: min(60vmin, 480px); height: min(60vmin, 480px);
-    transform: translate(-50%, -50%); object-fit: contain;
-    opacity: 0; transition: opacity 0.15s ease;
-  }
-  .flip-logo.on { opacity: 1; }
+  /* The flip is a real 3D turn of the card itself (see flipSpin in the script): no curtain. */
   .hamburger-btn:hover, .download-btn:hover, .discord-btn:hover, .instagram-btn:hover, .linktree-btn:hover, .tutorial-btn:hover, .print-btn:hover, .flip-btn:hover {
     color: var(--cc-green);
     background: var(--cc-panel-hi);
@@ -6841,6 +6834,8 @@ async function downloadCardPng(triggerBtn, opts) {
   waitOverlay.setAttribute('aria-live', 'polite');
   waitOverlay.innerHTML = '<div class="export-wait-box">Please Wait While We Prepare Your Membership Card<div class="export-wait-bar"></div></div>';
   document.body.appendChild(waitOverlay);
+  // Rings for real downloads only, not while preparing a print.
+  const ringsAt = opts && (opts.print || opts.returnCanvas) ? 0 : await ringLogoStart(waitOverlay);
   markUntouchedSkillsForExport(true);
   markUntouchedQuoteForExport(true);
   drawAllSickHatches();
@@ -6951,7 +6946,6 @@ async function downloadCardPng(triggerBtn, opts) {
     console.error('Failed to export card as PNG:', err);
     cibNotice('Sorry, the card could not be saved. Please try again.', true);
   } finally {
-    waitOverlay.remove();
     if (fitWrap) fitWrap.style.transform = prevFitTransform;
     cardEl.classList.remove('exporting');
     document.documentElement.classList.remove('cib-exporting');
@@ -6969,6 +6963,8 @@ async function downloadCardPng(triggerBtn, opts) {
       cardEl.style.width = prevWidth;
       cardEl.style.maxWidth = prevMaxWidth;
     }
+    await ringLogoHold(ringsAt);
+    waitOverlay.remove();
     if (triggerBtn) triggerBtn.disabled = false;
   }
 }
@@ -8860,92 +8856,96 @@ function loadBackMaker() {
   return backLoading;
 }
 
-function flipCurtainTo(shut) {
-  let el = document.getElementById('cib-flip-curtain');
-  if (!el) { el = document.createElement('div'); el.id = 'cib-flip-curtain'; el.className = 'flip-curtain'; document.body.appendChild(el); }
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { el.classList.toggle('shut', shut); return Promise.resolve(); }
-  return new Promise(resolve => {
-    let done = false;
-    const fin = () => { if (done) return; done = true; el.removeEventListener('transitionend', fin); resolve(); };
-    el.addEventListener('transitionend', fin);
-    el.classList.toggle('shut', shut);
-    setTimeout(fin, 320);
-  });
+// ---- The flip itself: a real 3D turn of the card, 0.5 s in total ----
+// First half: the side that is showing turns away (0 to 90 degrees) and darkens a little. Second half: the other side
+// turns in from edge-on to flat. So both sides are seen while it flips. Only the card turns; the toolbar buttons stay put.
+const FLIP_MS = 500;
+function flipSpin(el, fromDeg, toDeg, ms, easing, dimFrom, dimTo) {
+  if (!el) return null;
+  const win = el.ownerDocument.defaultView;
+  const cs = win.getComputedStyle(el);
+  const w = el.offsetWidth, h = el.offsetHeight;
+  // The card already carries its own fit transform (translate + scale). Fold it into one matrix about the top-left corner
+  // so the spin can be applied on top of it, around the card's centre, in screen space.
+  let m = new DOMMatrix();
+  if (cs.transform && cs.transform !== 'none') {
+    const o = (cs.transformOrigin || '0px 0px').split(' ').map(parseFloat);
+    m = new DOMMatrix().translate(o[0] || 0, o[1] || 0).multiply(new DOMMatrix(cs.transform)).translate(-(o[0] || 0), -(o[1] || 0));
+  }
+  const cx = m.a * w / 2 + m.c * h / 2 + m.e, cy = m.b * w / 2 + m.d * h / 2 + m.f;
+  const sw = w * Math.hypot(m.a, m.b), sh = h * Math.hypot(m.c, m.d);
+  const P = Math.max(1200, Math.round(Math.max(sw, sh) * 1.6));
+  const base = ' matrix(' + [m.a, m.b, m.c, m.d, m.e, m.f].join(',') + ')';
+  const at = deg => 'translate(' + cx + 'px, ' + cy + 'px) perspective(' + P + 'px) rotateY(' + deg + 'deg) translate(' + (-cx) + 'px, ' + (-cy) + 'px)' + base;
+  return el.animate(
+    [{ transform: at(fromDeg), transformOrigin: '0 0', filter: 'brightness(' + dimFrom + ')' },
+     { transform: at(toDeg),   transformOrigin: '0 0', filter: 'brightness(' + dimTo + ')' }],
+    { duration: ms, easing: easing, fill: 'both' });
 }
 
-// ---- Flip animation: the Peace Walker rings play over the curtain while flipping ----
+// ---- Peace Walker rings, shown behind the "Please Wait" box while the card downloads ----
 // Non-Apple devices play peace_walker_vp9_alpha.webm (VP9 with alpha). Apple devices (iPhone / iPad / Mac) cannot play
 // VP9 alpha, so they show peace_walker_alpha.webp (animated WebP with transparency, the same loop) instead.
-// Keep both files in the same folder as this page. If the file is missing, cannot load, or the person prefers
-// reduced motion, the flip falls back to the plain curtain.
-const FLIP_LOGO_WEBM = 'peace_walker_vp9_alpha.webm';
-const FLIP_LOGO_WEBP = 'peace_walker_alpha.webp';
-const FLIP_LOGO_MIN_MS = 1400; // show the rings for at least this long so the animation is actually seen
-const flipIsApple = /iPhone|iPad|iPod|Macintosh|Mac OS X/i.test(navigator.userAgent) ||
+// Keep both files in the same folder as this page. If the file is missing or cannot load, the download carries on with
+// the plain "Please Wait" box. The rings play even when the person prefers reduced motion.
+const RING_LOGO_WEBM = 'peace_walker_vp9_alpha.webm';
+const RING_LOGO_WEBP = 'peace_walker_alpha.webp';
+const RING_LOGO_MIN_MS = 1400; // keep the rings up at least this long so the animation is actually seen
+const ringIsApple = /iPhone|iPad|iPod|Macintosh|Mac OS X/i.test(navigator.userAgent) ||
   /^(Mac|iP)/.test(navigator.platform || '') ||
   ((navigator.platform || '') === 'MacIntel' && navigator.maxTouchPoints > 1);
-let flipLogoEl = null, flipLogoBroken = false;
+let ringLogoEl = null, ringLogoBroken = false;
 
-function flipLogoUsable() {
-  if (flipLogoBroken) return false;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  if (flipIsApple) return true;
-  try { return !!document.createElement('video').canPlayType('video/webm; codecs="vp9"'); } catch (err) { return false; }
-}
-
-function flipLogoPrepare() {
-  if (flipLogoEl) return flipLogoEl;
-  if (!flipLogoUsable()) return null;
+function ringLogoPrepare() {
+  if (ringLogoEl) return ringLogoEl;
+  if (ringLogoBroken) return null;
   let v;
-  if (flipIsApple) {
+  if (ringIsApple) {
     v = document.createElement('img');
     v.alt = ''; v.decoding = 'async'; v.draggable = false;
-    v.src = FLIP_LOGO_WEBP;
+    v.src = RING_LOGO_WEBP;
   } else {
     v = document.createElement('video');
+    if (!v.canPlayType('video/webm; codecs="vp9"')) return null;
     v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true;
     v.preload = 'auto'; v.disablePictureInPicture = true; v.tabIndex = -1;
-    v.src = FLIP_LOGO_WEBM;
+    v.src = RING_LOGO_WEBM;
   }
-  v.className = 'flip-logo';
+  v.className = 'ring-logo';
   v.setAttribute('aria-hidden', 'true');
-  v.addEventListener('error', () => { flipLogoBroken = true; v.remove(); flipLogoEl = null; });
-  document.body.appendChild(v);
-  flipLogoEl = v;
+  v.addEventListener('error', () => { ringLogoBroken = true; v.remove(); ringLogoEl = null; });
+  ringLogoEl = v;
   return v;
 }
-// Start downloading the animation as soon as the flip button is approached, so it is ready when it is clicked.
-['pointerover', 'focusin'].forEach(ev => document.addEventListener(ev, e => {
-  if (e.target && e.target.closest && e.target.closest('.flip-btn')) flipLogoPrepare();
-}));
+// Start downloading the animation as soon as the download button is approached or pressed.
+['pointerover', 'focusin', 'click'].forEach(ev => document.addEventListener(ev, e => {
+  if (e.target && e.target.closest && e.target.closest('.download-btn')) ringLogoPrepare();
+}, true));
 
-async function flipLogoStart() {
-  const v = flipLogoPrepare();
+// Puts the rings behind the box in the "Please Wait" screen. Waits briefly for them to start, then lets the
+// download carry on either way. Returns when they went up (0 if there are none).
+async function ringLogoStart(overlay) {
+  const v = ringLogoPrepare();
   if (!v) return 0;
-  if (flipIsApple) {
-    if (!v.complete) {
-      await new Promise(res => { v.addEventListener('load', res, { once: true }); setTimeout(res, 2000); });
-    }
-    if (flipLogoBroken || !flipLogoEl || !v.complete || !v.naturalWidth) return 0;
-  } else {
-    if (v.readyState < 3) {
-      await new Promise(res => { const f = () => { v.removeEventListener('canplay', f); res(); }; v.addEventListener('canplay', f); setTimeout(res, 1500); });
-    }
-    if (flipLogoBroken || !flipLogoEl || v.readyState < 3) return 0;
-    try { v.currentTime = 0; await v.play(); } catch (err) { return 0; }
+  overlay.prepend(v);
+  const ready = ringIsApple ? v.complete : v.readyState >= 3;
+  if (!ready) {
+    await new Promise(res => { v.addEventListener(ringIsApple ? 'load' : 'canplay', res, { once: true }); setTimeout(res, 1500); });
   }
-  v.classList.add('on');
+  if (!ringIsApple) {
+    try { v.currentTime = 0; } catch (err) { /* not loaded yet */ }
+    v.play().catch(() => { /* the rings are only decoration */ });
+  }
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   return performance.now();
 }
 
-async function flipLogoStop(startedAt) {
-  const v = flipLogoEl;
-  if (!v || !startedAt) return;
-  const wait = FLIP_LOGO_MIN_MS - (performance.now() - startedAt);
+// Holds the "Please Wait" screen long enough for the rings to be seen.
+async function ringLogoHold(startedAt) {
+  if (!startedAt) return;
+  const wait = RING_LOGO_MIN_MS - (performance.now() - startedAt);
   if (wait > 0) await new Promise(r => setTimeout(r, wait));
-  v.classList.remove('on');
-  await new Promise(r => setTimeout(r, 160));
-  if (v.pause) v.pause();
+  if (ringLogoEl && ringLogoEl.pause) ringLogoEl.pause();
 }
 
 async function flipTo(side) {
@@ -8954,14 +8954,15 @@ async function flipTo(side) {
   flipBusy = true;
   const root = document.documentElement;
   const appEl = document.getElementById('app');
-  let logoAt = 0;
+  const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const half = FLIP_MS / 2;
+  let outAnim = null, inAnim = null;
   try {
+    const wasOpen = dialogOpen.val;
     dialogOpen.val = false;
     dismissUndoToast();
-    await flipCurtainTo(true);
-    logoAt = await flipLogoStart();
+    const frame = toBack ? await loadBackMaker() : backFrame;
     if (toBack) {
-      const frame = await loadBackMaker();
       try { // the back maker uses the same yellow / green menu theme as this page
         const idoc = frame.contentDocument;
         idoc.documentElement.classList.toggle('ed-yellow', editorYellow.val);
@@ -8970,6 +8971,22 @@ async function flipTo(side) {
           if (dbgTab && dbgTab.classList.contains('on') && frame.contentWindow.showCardTab) frame.contentWindow.showCardTab(idoc.getElementById('tb_text'));
         }
       } catch (err) { console.warn('Could not match the card back theme:', err); }
+    }
+    if (wasOpen) await new Promise(r => setTimeout(r, 50)); // let the editor panel close before the card turns
+
+    // ---- first half: the side that is showing turns edge-on ----
+    if (animate) {
+      let outWrap;
+      if (toBack) { applyMobileScale(); outWrap = appEl.querySelector('.paper-scale-wrap'); }
+      else { outWrap = frame.contentDocument.getElementById('paperWrap'); }
+      window.__cibFlipping = true; // applyMobileScale() waits while the card is turning (it measures the card's position)
+      outAnim = flipSpin(outWrap, 0, toBack ? -90 : 90, half, 'ease-in', 1, 0.5);
+      if (outAnim) await outAnim.finished;
+    }
+
+    // ---- swap sides while the old one is edge-on (invisible) and the new one starts edge-on ----
+    let inWrap;
+    if (toBack) {
       appEl.style.visibility = 'hidden';
       appEl.inert = true;
       root.classList.add('cib-on-back');
@@ -8982,6 +8999,8 @@ async function flipTo(side) {
         const b = frame.contentDocument.getElementById('flipBtn');
         if (b) b.focus({ preventScroll: true });
       } catch (err) { /* focus is only a convenience */ }
+      inWrap = frame.contentDocument.getElementById('paperWrap');
+      if (animate) inAnim = flipSpin(inWrap, 90, 0, half, 'ease-out', 0.5, 1);
     } else {
       try { editorYellow.val = backFrame.contentDocument.documentElement.classList.contains('ed-yellow'); } catch (err) { /* keep the current theme */ }
       if (backFrame) { backFrame.classList.remove('show'); backFrame.inert = true; }
@@ -8989,18 +9008,26 @@ async function flipTo(side) {
       appEl.style.visibility = '';
       appEl.inert = false;
       onBack = false;
-      window.dispatchEvent(new Event('resize')); // refit the card and toolbar
+      window.__cibFlipping = false;
+      window.dispatchEvent(new Event('resize')); // refit the card and toolbar (runs now: the flip guard is off for a moment)
+      inWrap = appEl.querySelector('.paper-scale-wrap');
+      if (animate) { window.__cibFlipping = true; inAnim = flipSpin(inWrap, -90, 0, half, 'ease-out', 0.5, 1); }
       const fb = document.querySelector('.flip-btn');
       const shown = fb && getComputedStyle(fb).display !== 'none';
       const target = shown ? fb : document.querySelector('.hamburger-btn'); // the flip button is hidden outside the debug menu
       if (target) target.focus({ preventScroll: true });
     }
+    if (outAnim) { outAnim.cancel(); outAnim = null; } // the old side is hidden now
+    // ---- second half: the new side turns in ----
+    if (inAnim) await inAnim.finished;
   } catch (err) {
     console.warn('Could not flip the card maker:', err);
     showUndoToast('Could not open the card back maker.', () => {}, 6000, 'OK');
   } finally {
-    try { await flipLogoStop(logoAt); } catch (err) { /* the rings are only decoration */ }
-    await flipCurtainTo(false);
+    if (outAnim) { try { outAnim.cancel(); } catch (e) { /* already gone */ } }
+    if (inAnim) { try { inAnim.cancel(); } catch (e) { /* already gone */ } }
+    window.__cibFlipping = false;
+    if (!onBack) applyMobileScale(); // settle the front card's fit (a refit that was held back during the turn)
     flipBusy = false;
   }
 }
@@ -9098,6 +9125,7 @@ function anchorToolbar(wrap, root, narrow) {
   root.style.setProperty('--card-r', narrow ? '0px' : Math.max(0, Math.round(VP.w() - r.right)) + 'px');
 }
 function applyMobileScale() {
+  if (window.__cibFlipping) return; // the card is mid-flip; flipTo() refits when it is done
   // The card is never scaled: it is always drawn at its fixed 1280px design size, so window size
   // and browser toolbars can't change how big anything is. All this does is position it:
   //  - centred in the window on whole pixels (a fractional offset makes the pixel font render
