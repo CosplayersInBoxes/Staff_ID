@@ -1585,6 +1585,17 @@ a {
   .cheat-btn:hover, .cheat-btn:focus-visible { background: var(--cc-green); color: var(--cc-field); box-shadow: none; outline: none; }
   .cheat-esc { left: 18px; }
   .cheat-bs { right: 18px; }
+  /* Phones and tablets: a hidden text box brings up the on-screen keyboard, and arrow buttons stand in for arrow keys. */
+  .cheat-input { position: absolute; top: 50%; left: 50%; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; pointer-events: none; }
+  .cheat-hint { margin-top: 12px; text-align: center; font-size: 14px; letter-spacing: 0.14em; color: var(--cc-text); }
+  .cheat-arrows { display: flex; gap: 10px; margin-top: 14px; }
+  .cheat-arrows .cheat-btn { position: static; min-width: 54px; min-height: 48px; touch-action: manipulation; }
+  .cheat-layer.cheat-touch { padding: 56px 16px 12px; overflow: hidden; touch-action: none; background: rgba(0, 0, 0, 0.9); }
+  @media (max-height: 340px) {
+    .cheat-layer.cheat-touch .cheat-prompt, .cheat-layer.cheat-touch .cheat-hint { display: none; }
+    .cheat-layer.cheat-touch .cheat-out { font-size: 22px !important; }
+    .cheat-layer.cheat-touch .cheat-arrows { margin-top: 8px; }
+  }
   .watermark-option.wm-locked { display: none !important; }
   @media (max-width: 540px), (max-height: 520px) {
     .cheat-out { font-size: 30px !important; }
@@ -4083,11 +4094,17 @@ function loadSavedState() {
 }
 
 // Puts a saved card (from the autosave or from a Memory Card slot) onto the card.
+// Shortens text to a length limit without leaving half of an emoji at the end.
+function clipText(text, max) {
+  const cut = text.slice(0, max);
+  return cut.length < text.length && /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut;
+}
+
 function applyCardData(data) {
-  if (typeof data.codename === 'string') codename.val = data.codename.slice(0, CODENAME_MAX);
-  if (typeof data.clsPart === 'string') clsPart.val = data.clsPart.slice(0, subtitleRoom(clsPart));
-  if (typeof data.rolePart === 'string') rolePart.val = data.rolePart.slice(0, subtitleRoom(rolePart));
-  if (typeof data.pronounsPart === 'string') pronounsPart.val = data.pronounsPart.slice(0, subtitleRoom(pronounsPart));
+  if (typeof data.codename === 'string') codename.val = clipText(data.codename, CODENAME_MAX);
+  if (typeof data.clsPart === 'string') clsPart.val = clipText(data.clsPart, subtitleRoom(clsPart));
+  if (typeof data.rolePart === 'string') rolePart.val = clipText(data.rolePart, subtitleRoom(rolePart));
+  if (typeof data.pronounsPart === 'string') pronounsPart.val = clipText(data.pronounsPart, subtitleRoom(pronounsPart));
   if (typeof data.life === 'number') life.val = clamp(Math.round(data.life), 0, 9999);
   if (typeof data.psyche === 'number') psyche.val = clamp(Math.round(data.psyche), 0, 9999);
   if (typeof data.gmp === 'number') gmp.val = clamp(Math.round(data.gmp), 0, 999999);
@@ -4099,7 +4116,7 @@ function applyCardData(data) {
   if (wmSavedOpt && (!wmSavedOpt.secret || SECRET_WM_UNLOCKED[wmSavedOpt.id].val)) watermarkChoice.val = wmSaved;
   if (typeof data.khakiEnabled === 'boolean') khakiEnabled.val = data.khakiEnabled;
   if (typeof data.profileImg === 'string') setProfileImage(data.profileImg);
-  if (typeof data.quote === 'string') quote.val = LEGACY_DEFAULT_QUOTES.includes(data.quote) ? DEFAULT_QUOTE : data.quote.slice(0, QUOTE_MAX);
+  if (typeof data.quote === 'string') quote.val = LEGACY_DEFAULT_QUOTES.includes(data.quote) ? DEFAULT_QUOTE : clipText(data.quote, QUOTE_MAX);
   if (typeof data.ticker === 'string') ticker.val = data.ticker;
   if (typeof data.pixelIconMode === 'boolean') pixelIconMode.val = data.pixelIconMode;
 
@@ -4109,7 +4126,7 @@ function applyCardData(data) {
       if (val && typeof val === 'object') {
         // Current format: separate icon + name fields.
         if (typeof val.icon === 'string') skills[i].icon.val = val.icon;
-        if (typeof val.name === 'string') skills[i].name.val = val.name.slice(0, SKILL_NAME_MAX);
+        if (typeof val.name === 'string') skills[i].name.val = clipText(val.name, SKILL_NAME_MAX);
       } else if (typeof val === 'string') {
         // Back-compat: older saves stored one combined string (e.g.
         // "⭐ Skill Name"). Best-effort split on the first space so
@@ -4126,13 +4143,14 @@ function applyCardData(data) {
     });
   }
 
-  if (Array.isArray(data.paramsList) && data.paramsList.length > 0) {
+  const savedParams = Array.isArray(data.paramsList) ? data.paramsList.filter(p => p && typeof p === 'object') : [];
+  if (savedParams.length > 0) {
     // The 13 default slots (Combat ... Defense) are always locked in
     // place, even in cards saved before the lock flag existed: a saved
     // parameter whose icon still matches the default at the same
     // position keeps that fixed slot.
     const defaultSlots = createDefaultParams().filter(d => !d.permanent);
-    paramsList.val = data.paramsList.map((p, i) => makeParam(
+    paramsList.val = savedParams.map((p, i) => makeParam(
       typeof p.icon === 'string' ? p.icon : '\u2753',
       clamp(Number(p.percent) || 0, 0, 100),
       !!p.locked || !!p.vacant || (i < defaultSlots.length && p.icon === defaultSlots[i].icon.val),
@@ -4743,7 +4761,7 @@ function editableInline(tagFn, state, opts = {}) {
   const enforceMax = node => {
     const max = limit();
     if (node.textContent.length <= max) return;
-    node.textContent = node.textContent.slice(0, max);
+    node.textContent = clipText(node.textContent, max);
     const range = document.createRange();
     range.selectNodeContents(node);
     range.collapse(false);
@@ -6093,6 +6111,7 @@ async function resetCard() {
   gmp.val = DEFAULT_GMP;
   quote.val = DEFAULT_QUOTE;
   ticker.val = DEFAULT_TICKER;
+  const fontBefore = { css: cardFontCss.val, note: cardFontNote.val, style: document.getElementById('cib-custom-font') };
   resetCardFont();
   DEFAULT_SKILLS.forEach((v, i) => {
     if (!skills[i]) return;
@@ -6138,6 +6157,9 @@ async function resetCard() {
       if (!ok) return;
     }
     replaceCardWith(snapshot);
+    if (fontBefore.style) document.head.appendChild(fontBefore.style); // an uploaded font lives in this style tag
+    cardFontCss.val = fontBefore.css;
+    cardFontNote.val = fontBefore.note;
   });
 }
 
@@ -6458,7 +6480,7 @@ function Dialog() {
 
       div({ class: 'editor-section cheat-section' },
         h3({}, span({ class: 'br' }, '<'), 'CHEAT CODES', span({ class: 'br' }, '>')),
-        div({ class: 'current-photo-hint' }, 'Use A PC To Unlock Secrets That Have Eluded Even The Patriots'),
+        div({ class: 'current-photo-hint' }, 'Enter A Code To Unlock Secrets That Have Eluded Even The Patriots'),
         button({ type: 'button', class: 'add-param-btn', onclick: () => cheatOpen() }, 'INPUT CHEAT CODE TO TERMINAL'),
       ),
 
@@ -6481,7 +6503,7 @@ function Dialog() {
 // ---------- PNG export ----------
 
 function safeFileName(name) {
-  const cleaned = String(name || '').trim().replace(/[^a-z0-9_\- ]+/gi, '').trim().replace(/\s+/g, '_');
+  const cleaned = String(name || '').trim().replace(/[^\p{L}\p{M}\p{N}_\- ]+/gu, '').trim().replace(/\s+/g, '_');
   return cleaned || 'card';
 }
 
@@ -8515,8 +8537,10 @@ function cheatBackspace() {
   cheatRender();
 }
 
+let cheatUnfit = null; // removes the on-screen keyboard listeners
 function cheatClose() {
   if (!cheatLayer) return;
+  if (cheatUnfit) { cheatUnfit(); cheatUnfit = null; }
   document.removeEventListener('keydown', cheatKey, true);
   cheatLayer.remove();
   cheatLayer = null;
@@ -8530,11 +8554,19 @@ function cheatKey(e) {
   const k = String(e.key || '').toLowerCase();
   // Browser shortcuts (Ctrl/Cmd/Alt combos, F-keys) keep working and are not logged.
   if (e.ctrlKey || e.metaKey || e.altKey || /^f\d{1,2}$/.test(k)) return;
+  // Many phone keyboards do not say which key was pressed: let the text reach the hidden box, which reads it.
+  if (k === 'unidentified' || k === 'process' || k === 'dead' || e.isComposing) { e.stopPropagation(); return; }
   e.preventDefault();
   e.stopPropagation();
   if (k === 'escape') { cheatClose(); return; }
   if (k === 'backspace') { cheatBackspace(); return; }
   if (e.repeat || CHEAT_IGNORED_KEYS.includes(k)) return;
+  cheatPush(k);
+}
+
+// Logs one key (from a keyboard, the phone's keyboard or an arrow button) and unlocks any code it completes.
+function cheatPush(k) {
+  if (!cheatLayer) return;
   cheatLog.push({ id: k, label: CHEAT_KEY_LABELS[k] || (k.length === 1 ? k.toUpperCase() : k.toUpperCase()) });
   cheatRender();
   const ids = cheatLog.map(x => x.id);
@@ -8655,8 +8687,58 @@ function cheatOpen() {
   const prompt = mk('div', 'cheat-prompt', 'INPUT CODE');
   cheatOut = mk('div', 'cheat-out');
   layer.append(esc, bs, prompt, cheatOut);
-  document.body.appendChild(layer);
+
+  // Tapping the terminal opens the phone's keyboard.
+  const box = mk('input', 'cheat-input');
+  box.type = 'text';
+  box.setAttribute('aria-label', 'Type a cheat code');
+  [['autocomplete', 'off'], ['autocorrect', 'off'], ['autocapitalize', 'none'], ['spellcheck', 'false'], ['enterkeyhint', 'enter']]
+    .forEach(([name, value]) => box.setAttribute(name, value));
+  let seen = ' '; // one spare space, so the keyboard's delete key is noticed even when nothing has been typed
+  box.value = seen;
+  box.addEventListener('input', () => {
+    const now = box.value;
+    let same = 0;
+    while (same < seen.length && same < now.length && seen[same] === now[same]) same++;
+    const removed = seen.length - same;
+    seen = now;
+    for (let i = 0; i < removed; i++) cheatBackspace();
+    for (const ch of now.slice(same)) cheatPush(ch.toLowerCase());
+    if (!now) box.value = seen = ' ';
+  });
+  layer.appendChild(box);
+  layer.addEventListener('click', e => { if (!e.target.closest('button')) box.focus({ preventScroll: true }); });
+  const keepKeyboard = btn => btn.addEventListener('pointerdown', e => e.preventDefault()); // a button press must not close the keyboard
+  keepKeyboard(bs);
+
+  const touch = window.matchMedia('(any-pointer: coarse)').matches;
+  if (touch) {
+    layer.classList.add('cheat-touch');
+    const arrows = mk('div', 'cheat-arrows');
+    [['arrowleft', '\u25C0\uFE0E', 'Left'], ['arrowup', '\u25B2\uFE0E', 'Up'], ['arrowdown', '\u25BC\uFE0E', 'Down'], ['arrowright', '\u25B6\uFE0E', 'Right']]
+      .forEach(([key, face, name]) => {
+        const btn = mk('button', 'cheat-btn', face);
+        btn.type = 'button';
+        btn.setAttribute('aria-label', name + ' arrow');
+        btn.onclick = () => cheatPush(key);
+        keepKeyboard(btn);
+        arrows.appendChild(btn);
+      });
+    layer.append(mk('div', 'cheat-hint', 'TAP HERE FOR KEYBOARD'), arrows);
+  }
+  // On <html> rather than <body>, so a phone held upright does not turn the terminal sideways to its own keyboard.
+  (touch ? document.documentElement : document.body).appendChild(layer);
   cheatLayer = layer;
+  const view = window.visualViewport;
+  if (touch && view) {
+    const fit = () => { // stay inside the part of the screen the keyboard leaves visible
+      Object.assign(layer.style, { top: view.offsetTop + 'px', left: view.offsetLeft + 'px', width: view.width + 'px', height: view.height + 'px', right: 'auto', bottom: 'auto' });
+    };
+    view.addEventListener('resize', fit);
+    view.addEventListener('scroll', fit);
+    cheatUnfit = () => { view.removeEventListener('resize', fit); view.removeEventListener('scroll', fit); };
+    fit();
+  }
   document.addEventListener('keydown', cheatKey, true);
   cheatRender();
 }
