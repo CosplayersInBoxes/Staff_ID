@@ -1425,6 +1425,14 @@ a {
   }
   .flip-curtain.shut { transform: scaleX(1); pointer-events: auto; }
   @media (prefers-reduced-motion: reduce) { .flip-curtain { transition: none; } }
+  /* Peace Walker rings (WebM with alpha) played over the curtain while flipping, on non-Apple devices */
+  .flip-logo {
+    position: fixed; left: 50%; top: 50%; z-index: 4001; pointer-events: none;
+    width: min(60vmin, 480px); height: min(60vmin, 480px);
+    transform: translate(-50%, -50%); object-fit: contain;
+    opacity: 0; transition: opacity 0.15s ease;
+  }
+  .flip-logo.on { opacity: 1; }
   .hamburger-btn:hover, .download-btn:hover, .discord-btn:hover, .instagram-btn:hover, .linktree-btn:hover, .tutorial-btn:hover, .print-btn:hover, .flip-btn:hover {
     color: var(--cc-green);
     background: var(--cc-panel-hi);
@@ -1923,13 +1931,13 @@ a {
     margin-bottom: 14px;
   }
   .field:last-child { margin-bottom: 0; }
-  .field > div:first-child {
+  .field > div:first-child, .field > label:first-child {
     font-size: 12px !important;
     line-height: 1.3 !important;
     color: var(--cc-green);
     opacity: 0.85;
   }
-  .field > div:first-child::before { content: '> '; opacity: 0.7; }
+  .field > div:first-child::before, .field > label:first-child::before { content: '> '; opacity: 0.7; }
 
   .editor-dialog input[type="text"],
   .editor-dialog input[type="number"],
@@ -2625,6 +2633,27 @@ a {
   }
   #hover-tip.show { opacity: 1; }
 
+  /* Text for screen readers only (page heading, announcements). Never visible, never in the exported card. */
+  .cib-sr-only {
+    position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  /* Keyboard focus ring for the profile image box (it is now a real button for keyboard users). */
+  .portrait:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+  /* Small confirmation / error message at the bottom of the screen. */
+  #cib-notice {
+    position: fixed; left: 50%; bottom: 18px; z-index: 5000;
+    transform: translate(-50%, 12px);
+    max-width: min(92vw, 420px); padding: 8px 14px;
+    font: bold 13px/1.35 'Courier New', Courier, monospace;
+    color: #fff; background: rgba(20, 20, 20, 0.95);
+    border: 1px solid var(--orange);
+    pointer-events: none; opacity: 0; transition: opacity 0.15s, transform 0.15s;
+  }
+  #cib-notice.show { opacity: 1; transform: translate(-50%, 0); }
+  #cib-notice.error { border-color: #ff5a4f; }
+
   /* ================= CROSS-BROWSER PIXEL LOCK (card layout) =================
      Chrome/Brave and Firefox round fractional em / % / decimal-px values differently, which moved
      parts of the exported PNG by half a pixel (1 device px at 2x). Every size inside the card is
@@ -2748,12 +2777,15 @@ a {
     animation: none !important;
   }
 
+  /* Accessibility helpers: screen-reader-only text, and heading elements that look exactly like the old divs. */
+  .sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  h2.section-title, h2.skills-title { margin: 0; padding: 0; }
 }
 </style>
 </head>
 <body>
-
-<div id="app"></div>
+<header class="sr-only"><h1>Cosplayers In Boxes - Membership Card Maker</h1></header>
+<main id="app"></main>
 
 <script>
 /* Dropzone 5.9.3 (MIT, https://www.dropzone.dev) - bundled in this file so the page works without any CDN. */
@@ -2934,7 +2966,8 @@ function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
 // Hover tooltip: any element with a non-empty `data-tip` attribute shows
 // that text in a small popup next to the cursor. One delegated set of
 // listeners handles everything (including cells the editor adds or
-// re-renders later). Touch input is ignored - there's no hover on phones.
+// re-renders later). On touch screens there is no hover, so tapping a
+// parameter or sickness shows its name above the fingertip for a moment.
 (function setupHoverTip() {
   const tip = document.createElement('div');
   tip.id = 'hover-tip';
@@ -2965,11 +2998,38 @@ function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
   document.addEventListener('pointerover', update);
   document.addEventListener('pointermove', update);
   document.addEventListener('pointerout', e => {
-    if (!e.relatedTarget) tip.classList.remove('show');
+    if (e.pointerType !== 'touch' && !e.relatedTarget) tip.classList.remove('show');
   });
+  // Touch: show the name above the fingertip (so the finger doesn't cover it), then fade it out.
+  let touchTimer = 0;
+  const hideTip = () => { clearTimeout(touchTimer); tip.classList.remove('show'); };
+  const showTouchTip = e => {
+    const text = tipTextFor(e.target);
+    // The profile image box opens the photo picker on tap, so a "click to..." hint would only get in the way.
+    if (!text || (e.target.closest && e.target.closest('.portrait'))) { hideTip(); return; }
+    if (tip.textContent !== text) tip.textContent = text;
+    tip.classList.add('show');
+    const pad = 4;
+    const pt = VP.pt(e);
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    const x = Math.min(Math.max(pad, pt.x - w / 2), VP.iw() - w - pad);
+    let y = pt.y - h - 28;
+    if (y < pad) y = pt.y + 28;
+    y = Math.max(pad, Math.min(y, VP.ih() - h - pad));
+    tip.style.transform = `translate(${x}px, ${y}px)`;
+    clearTimeout(touchTimer);
+    touchTimer = setTimeout(hideTip, 2500);
+  };
   document.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'touch') tip.classList.remove('show');
-  });
+    if (e.pointerType === 'touch') showTouchTip(e);
+  }, true);
+  const lingerTip = e => {
+    if (e.pointerType !== 'touch' || !tip.classList.contains('show')) return;
+    clearTimeout(touchTimer);
+    touchTimer = setTimeout(hideTip, 1500);
+  };
+  document.addEventListener('pointerup', lingerTip, true);
+  document.addEventListener('pointercancel', lingerTip, true);
 })();
 
 // Adds click-and-drag ("scrub") support to a stat/param/sickness bar,
@@ -3648,6 +3708,19 @@ function SkillIcon(s, i) {
     // With the Peace Walker icons on, clicking the icon opens a window to pick
     // one of the first 5 parameter icons for this skill.
     onclick: () => { if (pixelIconMode.val) openSkillIconPicker(s, i); },
+    onkeydown: e => { if (pixelIconMode.val && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSkillIconPicker(s, i); } },
+  });
+  // Only a button while the icon picker is actually available.
+  van.derive(() => {
+    if (pixelIconMode.val) {
+      container.setAttribute('role', 'button');
+      container.setAttribute('tabindex', '0');
+      container.setAttribute('aria-label', `Choose icon for skill ${i + 1}`);
+    } else {
+      container.removeAttribute('role');
+      container.removeAttribute('tabindex');
+      container.removeAttribute('aria-label');
+    }
   });
   van.derive(() => {
     const iconVal = s.icon.val;
@@ -4269,7 +4342,7 @@ function StatBar(labelText, valueState) {
       // Shown number drops with the illness debuff; editing still changes the base.
       const ill = illnessPercent();
       return ill === null ? v : Math.ceil(v * ill / 100);
-    }, true)),
+    }, true, labelText)),
   );
   makeBarDraggable(el, 'horizontal', frac => { valueState.val = clamp(Math.round(frac * 9999), 0, 9999); });
   return el;
@@ -4279,6 +4352,8 @@ function ParamCell(p) {
   const el = div({
     class: 'param-cell' + (p.permanent ? ' morale' : ''),
     'data-tip': () => PARAM_ICON_NAMES[p.icon.val] || '',
+    role: 'img',
+    'aria-label': () => (PARAM_ICON_NAMES[p.icon.val] || 'Parameter') + ', ' + clamp(Number(p.percent.val) || 0, 0, 100) + ' percent',
   },
     div({ class: 'param-fill', style: () => `height:${clamp(Number(p.percent.val) || 0, 0, 100)}%` }),
     div({ class: 'param-debuff', style: () => {
@@ -4349,7 +4424,7 @@ function SicknessCell(i) {
     });
   }
 
-  const wrapEl = div({ class: 'sick-cell-wrap', 'data-tip': SICKNESS_LABELS[i] || '' },
+  const wrapEl = div({ class: 'sick-cell-wrap', 'data-tip': SICKNESS_LABELS[i] || '', role: 'img', 'aria-label': () => (SICKNESS_LABELS[i] || `Sickness ${i + 1}`) + ', level ' + clamp(Number(state.val) || 0, 0, 99) },
     canvasEl,
     barEl,
     iconCol,
@@ -4391,6 +4466,10 @@ function Card() {
           ondragover: e => { e.preventDefault(); dragOverPortrait.val = true; },
           ondragleave: () => { dragOverPortrait.val = false; },
           onclick: () => openPortraitPicker(),
+          role: 'button',
+          tabindex: '0',
+          'aria-label': () => profileImgDisplay.val ? 'Change profile image' : 'Add profile image',
+          onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPortraitPicker(); } },
           ondrop: e => {
             e.preventDefault();
             dragOverPortrait.val = false;
@@ -4401,7 +4480,7 @@ function Card() {
       ),
 
       div({ class: 'header-col' },
-        div({ class: 'codename' }, editableInline(span, codename, { maxLen: CODENAME_MAX, defaultValue: DEFAULT_CODENAME, placeholder: DEFAULT_CODENAME })),
+        div({ class: 'codename' }, editableInline(span, codename, { label: 'Codename', maxLen: CODENAME_MAX, defaultValue: DEFAULT_CODENAME, placeholder: DEFAULT_CODENAME })),
         div({ class: 'subtitle' },
           ClassField(),
           ' / ',
@@ -4417,7 +4496,7 @@ function Card() {
           makeHorizontalValueDrag(
             div({ class: 'gmp-box' },
               div({ class: 'gmp-label' }, 'GMP+'),
-              div({ class: 'gmp-value' }, statNumberInput(gmp, 999999, 0, undefined, true)),
+              div({ class: 'gmp-value' }, statNumberInput(gmp, 999999, 0, undefined, true, 'GMP+')),
             ),
             gmp, 999999,
           ),
@@ -4426,11 +4505,11 @@ function Card() {
 
       div({ class: 'params-and-sick' },
         div({ class: 'params-section' },
-          div({ class: 'section-title' }, '<PARAMETERS>'),
+          h2({ class: 'section-title' }, '<PARAMETERS>'),
           div({ class: 'params-row' }, () => div({ style: 'display:contents' }, ...paramsList.val.filter(p => !p.permanent).map(p => p.vacant ? div({ class: 'param-cell-empty' }) : ParamCell(p)), div({ class: 'param-spacer' }), ...paramsList.val.filter(p => p.permanent).map(p => ParamCell(p)))),
         ),
         div({ class: 'sick-panel' },
-          div({ class: 'section-title' }, '<SICKNESSES>'),
+          h2({ class: 'section-title' }, '<SICKNESSES>'),
           div({ class: 'sick-row' },
             ...sicknesses.map((_, i) => SicknessCell(i)),
           ),
@@ -4438,7 +4517,7 @@ function Card() {
       ),
 
       div({ class: 'bottom-section' },
-        div({ class: 'skills-title' }, '<SKILLS>'),
+        h2({ class: 'skills-title' }, '<SKILLS>'),
         div({ class: 'skills-box' },
           div({ class: 'skills-list' },
             ...skills.map((s, i) => div({ class: 'skill-slot' },
@@ -4455,8 +4534,15 @@ function Card() {
 
 // ---------- editor dialog ----------
 
+let fieldSeq = 0;
 function Field(labelText, el) {
-  return div({ class: 'field' }, div({}, labelText), el);
+  const id = 'fld-' + (++fieldSeq);
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) {
+    if (!el.id) el.id = id;
+    return div({ class: 'field' }, van.tags.label({ for: el.id }, labelText), el);
+  }
+  // A container (e.g. the photo dropzone) can't be a label target, so it is named by the text above it instead.
+  return div({ class: 'field', role: 'group', 'aria-labelledby': id + '-lbl' }, div({ id: id + '-lbl' }, labelText), el);
 }
 
 // Keeps a number box inside [min, max] as the person types: a value above the max (or below the
@@ -4473,7 +4559,7 @@ function enforceNumberLimit(el, min, max) {
 
 function numberInput(state, min, max, digitsOnly) {
   const el = input({
-    type: 'number', min, max, value: state.val,
+    type: 'number', min, max, value: state.val, inputmode: 'numeric',
     oninput: e => {
       const v = clamp(parseInt(e.target.value, 10) || 0, min, max);
       state.val = v;
@@ -4543,7 +4629,7 @@ function makeDigitsOnly(el, max) {
 // (e.g. 4 for "0100") formats the value while unfocused, but shows the
 // bare number while the user is actively editing so they aren't
 // fighting leading zeros mid-keystroke.
-function statNumberInput(state, max, padLength, displayFn, digitsOnly) {
+function statNumberInput(state, max, padLength, displayFn, digitsOnly, labelText) {
   const format = v => {
     const n = clamp(Math.round(Number(v)) || 0, 0, max);
     return padLength ? String(n).padStart(padLength, '0') : String(n);
@@ -4552,6 +4638,7 @@ function statNumberInput(state, max, padLength, displayFn, digitsOnly) {
   const el = input({
     type: 'number', min: 0, max, inputmode: 'numeric',
     class: 'plain-number-input',
+    'aria-label': labelText || 'Number',
     style: `width:${chWidth}ch`,
     value: format(displayFn ? displayFn(state.val) : state.val),
     oninput: e => {
@@ -4576,7 +4663,7 @@ function statNumberInput(state, max, padLength, displayFn, digitsOnly) {
 
 function textInput(state, placeholder, maxLen) {
   const el = input({
-    type: 'text', value: state.val, placeholder: placeholder || '',
+    type: 'text', value: state.val, placeholder: placeholder || '', autocomplete: 'off',
     oninput: e => { state.val = e.target.value; },
   });
   if (maxLen) el.maxLength = maxLen;
@@ -4667,6 +4754,8 @@ function editableInline(tagFn, state, opts = {}) {
   const el = tagFn({
     class: `editable-text ${extraClass}`.trim(),
     contenteditable: 'true',
+    role: 'textbox',
+    'aria-label': opts.label || placeholder || 'Editable text',
     spellcheck: 'false',
     'data-placeholder': placeholder,
     // Block typed characters once full (unless replacing a selection).
@@ -4850,6 +4939,9 @@ function editableMultiline(tagFn, state, opts = {}) {
   const el = tagFn({
     class: `editable-text ${extraClass}`.trim(),
     contenteditable: 'true',
+    role: 'textbox',
+    'aria-multiline': 'true',
+    'aria-label': opts.label || 'Bio Box',
     spellcheck: 'false',
     // Block typed characters/line breaks once full (unless replacing a
     // selection); pasted text is trimmed in oninput below.
@@ -4921,14 +5013,14 @@ function ParamEditRow(p, onRemove) {
   }
   const row = div({ class: 'param-edit-row' + (p.locked ? ' locked-param' : '') },
     input({
-      type: 'text', value: p.icon.val, maxlength: 4,
+      type: 'text', value: p.icon.val, maxlength: 4, autocomplete: 'off', 'aria-label': 'Parameter icon',
       readOnly: p.permanent,
       title: p.permanent ? "This parameter can't be changed" : '',
       oninput: e => { p.icon.val = e.target.value; },
     }),
     (() => {
       const pctInput = input({
-        type: 'number', min: 0, max: 100, value: p.percent.val,
+        type: 'number', min: 0, max: 100, value: p.percent.val, inputmode: 'numeric', 'aria-label': 'Parameter percent',
         oninput: e => { p.percent.val = clamp(parseInt(e.target.value, 10) || 0, 0, 100); },
       });
       makeDigitsOnly(pctInput, 100);
@@ -4979,7 +5071,7 @@ let resyncParamsEditor = null;
 function SicknessEditRow(i) {
   const iconState = sicknessIcons[i];
   const iconInput = input({
-    type: 'text', value: iconState.val, maxlength: 8,
+    type: 'text', value: iconState.val, maxlength: 8, autocomplete: 'off', 'aria-label': `${SICKNESS_LABELS[i] || 'Sickness ' + (i + 1)} icon`,
     oninput: e => { iconState.val = e.target.value; },
   });
   // Reflect changes made elsewhere (e.g. RESET CARD) while the field isn't focused.
@@ -4989,6 +5081,7 @@ function SicknessEditRow(i) {
   });
   const valueInput = numberInput(sicknesses[i], 0, 99, true);
   valueInput.classList.add('digits-num');
+  valueInput.setAttribute('aria-label', `${SICKNESS_LABELS[i] || 'Sickness ' + (i + 1)} value`);
   valueInput.maxLength = 6; // let a too-big value be typed/pasted so it snaps to 99 instead of being blocked
   valueInput.title = '0 = off (hatch pattern), 1-99 = on (red bar filled to that percent)';
   return div({ class: 'param-edit-row' },
@@ -5231,6 +5324,7 @@ function openPortraitPicker() {
     portraitFileInput = document.createElement('input');
     portraitFileInput.type = 'file';
     portraitFileInput.accept = 'image/*';
+    portraitFileInput.setAttribute('aria-label', 'Choose profile image');
     portraitFileInput.style.display = 'none';
     portraitFileInput.addEventListener('change', () => {
       const file = portraitFileInput.files && portraitFileInput.files[0];
@@ -5776,7 +5870,7 @@ async function deleteMemoryCard(id) {
 
 function MemoryCardSection() {
   const nameEl = input({
-    type: 'text', maxLength: MEMORY_NAME_MAX, placeholder: 'Name this card (blank uses your codename)',
+    type: 'text', maxLength: MEMORY_NAME_MAX, autocomplete: 'off', placeholder: 'Name this card (blank uses your codename)',
     oninput: e => { memoryName.val = e.target.value; },
     onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); saveToMemoryCard(); } },
   });
@@ -5958,7 +6052,7 @@ function h4pw(text) { return van.tags.h4({}, text); }
 
 function ReviewMetadataSection() {
   const fileInput = input({
-    type: 'file', accept: 'image/png,.png', style: 'display:none;',
+    type: 'file', accept: 'image/png,.png', 'aria-label': 'Choose card PNG to review', style: 'display:none;',
     onchange: async e => {
       const f = e.target.files && e.target.files[0];
       e.target.value = '';   // lets the same file be chosen again later
@@ -6227,7 +6321,7 @@ function loadCustomFontFile(file) {
   reader.readAsDataURL(file);
 }
 function FontsSection() {
-  const fileInput = input({ type: 'file', accept: '.ttf,.otf,.woff,.woff2', style: 'display:none;', onchange: e => { loadCustomFontFile(e.target.files[0]); e.target.value = ''; } });
+  const fileInput = input({ type: 'file', accept: '.ttf,.otf,.woff,.woff2', 'aria-label': 'Upload font file', style: 'display:none;', onchange: e => { loadCustomFontFile(e.target.files[0]); e.target.value = ''; } });
   const sel = select({
     class: 'font-select',
     onchange: e => { const p = CARD_FONT_PRESETS[+e.target.value]; if (p) { cardFontCss.val = p.css; cardFontNote.val = ''; } },
@@ -6239,7 +6333,7 @@ function FontsSection() {
     const i = CARD_FONT_PRESETS.findIndex(f => f.css === cardFontCss.val);
     sel.value = String(i);
   });
-  const nameInput = input({ type: 'text', placeholder: 'Or type an installed font name', style: 'flex:1 1 180px;' });
+  const nameInput = input({ type: 'text', placeholder: 'Or type an installed font name', 'aria-label': 'Installed font name', autocomplete: 'off', style: 'flex:1 1 180px;' });
   const useName = () => {
     const n = nameInput.value.trim().replace(/['"\\;{}]/g, '');
     if (!n) return;
@@ -6830,8 +6924,10 @@ async function downloadCardPng(triggerBtn, opts) {
     link.remove();
     if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
     offerShare(exportBlob, link.download);
+    cibNotice(`Card saved as ${link.download}`);
   } catch (err) {
     console.error('Failed to export card as PNG:', err);
+    cibNotice('Sorry, the card could not be saved. Please try again.', true);
   } finally {
     waitOverlay.remove();
     if (fitWrap) fitWrap.style.transform = prevFitTransform;
@@ -7079,6 +7175,34 @@ function dismissUndoToast() {
   const old = document.getElementById('cib-undo-toast');
   if (old) old.remove();
 }
+// Small confirmation / error message (shown on screen and read out by screen readers).
+let cibNoticeTimer = 0;
+function cibNotice(message, isError) {
+  let live = document.getElementById('cib-announcer');
+  if (!live) {
+    live = document.createElement('div');
+    live.id = 'cib-announcer';
+    live.className = 'cib-sr-only';
+    live.setAttribute('role', isError ? 'alert' : 'status');
+    live.setAttribute('aria-live', 'polite');
+    document.body.appendChild(live);
+  }
+  live.setAttribute('role', isError ? 'alert' : 'status');
+  live.textContent = '';
+  setTimeout(() => { live.textContent = message; }, 60);
+  let el = document.getElementById('cib-notice');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'cib-notice';
+    el.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(el);
+  }
+  el.textContent = message;
+  el.className = 'show' + (isError ? ' error' : '');
+  clearTimeout(cibNoticeTimer);
+  cibNoticeTimer = setTimeout(() => { el.className = ''; }, isError ? 6000 : 3000);
+}
+
 function showUndoToast(message, onUndo, ms, actionLabel) {
   dismissUndoToast();
   const el = document.createElement('div');
@@ -7250,6 +7374,7 @@ function printCardCanvas(canvases, cfg) {
   };
   items.forEach(it => {
     const img = d.createElement('img');
+    img.alt = '';
     if (it.cls) img.className = it.cls;
     img.onload = () => { if (--pending === 0) go(); };
     img.onerror = cleanup;
@@ -7467,6 +7592,7 @@ function printComparePage(canvases, variants, cfg) {
       const col = i % 2, row = Math.floor(i / 2);
       const left = 0.625 + col * 3.75 + dx, top = 0.75 + row * 2.25 + dy;
       const img = d.createElement('img');
+      img.alt = '';
       img.style.left = left.toFixed(3) + 'in'; img.style.top = top.toFixed(3) + 'in';
       img.onload = () => { if (--pending === 0) go(); };
       img.onerror = cleanup;
@@ -8091,6 +8217,8 @@ function tutPosition() {
 // the log matches a code below, the terminal closes, a sound plays, and the editor highlights the new feature the same way
 // the tutorial does. To add another code: add an entry here and handle its `id` in cheatUnlock().
 const CHEAT_CODES = [
+  // DEBUG: switches the debug menu (green editor theme) on or off. No sound or highlight: the editor colours change.
+  { id: 'debug', keys: ['a', 'c', 'c', 'e', 's', 's', ' ', 'd', 'e', 'b', 'u', 'g'], toggle: true },
   { id: 'foxhound',
     keys: ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'],
     title: 'You Like To Play Konami Games',
@@ -8418,6 +8546,7 @@ function cheatKey(e) {
 
 function cheatUnlock(code) {
   cheatClose();
+  if (code.id === 'debug') { editorYellow.val = !editorYellow.val; return; }
   if (code.id === 'foxhound') {
     foxhoundUnlocked.val = true;
   }
@@ -8662,16 +8791,93 @@ function flipCurtainTo(shut) {
   });
 }
 
+// ---- Flip animation: the Peace Walker rings play over the curtain while flipping ----
+// Non-Apple devices play peace_walker_vp9_alpha.webm (VP9 with alpha). Apple devices (iPhone / iPad / Mac) cannot play
+// VP9 alpha, so they show peace_walker_alpha.webp (animated WebP with transparency, the same loop) instead.
+// Keep both files in the same folder as this page. If the file is missing, cannot load, or the person prefers
+// reduced motion, the flip falls back to the plain curtain.
+const FLIP_LOGO_WEBM = 'peace_walker_vp9_alpha.webm';
+const FLIP_LOGO_WEBP = 'peace_walker_alpha.webp';
+const FLIP_LOGO_MIN_MS = 1400; // show the rings for at least this long so the animation is actually seen
+const flipIsApple = /iPhone|iPad|iPod|Macintosh|Mac OS X/i.test(navigator.userAgent) ||
+  /^(Mac|iP)/.test(navigator.platform || '') ||
+  ((navigator.platform || '') === 'MacIntel' && navigator.maxTouchPoints > 1);
+let flipLogoEl = null, flipLogoBroken = false;
+
+function flipLogoUsable() {
+  if (flipLogoBroken) return false;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (flipIsApple) return true;
+  try { return !!document.createElement('video').canPlayType('video/webm; codecs="vp9"'); } catch (err) { return false; }
+}
+
+function flipLogoPrepare() {
+  if (flipLogoEl) return flipLogoEl;
+  if (!flipLogoUsable()) return null;
+  let v;
+  if (flipIsApple) {
+    v = document.createElement('img');
+    v.alt = ''; v.decoding = 'async'; v.draggable = false;
+    v.src = FLIP_LOGO_WEBP;
+  } else {
+    v = document.createElement('video');
+    v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true;
+    v.preload = 'auto'; v.disablePictureInPicture = true; v.tabIndex = -1;
+    v.src = FLIP_LOGO_WEBM;
+  }
+  v.className = 'flip-logo';
+  v.setAttribute('aria-hidden', 'true');
+  v.addEventListener('error', () => { flipLogoBroken = true; v.remove(); flipLogoEl = null; });
+  document.body.appendChild(v);
+  flipLogoEl = v;
+  return v;
+}
+// Start downloading the animation as soon as the flip button is approached, so it is ready when it is clicked.
+['pointerover', 'focusin'].forEach(ev => document.addEventListener(ev, e => {
+  if (e.target && e.target.closest && e.target.closest('.flip-btn')) flipLogoPrepare();
+}));
+
+async function flipLogoStart() {
+  const v = flipLogoPrepare();
+  if (!v) return 0;
+  if (flipIsApple) {
+    if (!v.complete) {
+      await new Promise(res => { v.addEventListener('load', res, { once: true }); setTimeout(res, 2000); });
+    }
+    if (flipLogoBroken || !flipLogoEl || !v.complete || !v.naturalWidth) return 0;
+  } else {
+    if (v.readyState < 3) {
+      await new Promise(res => { const f = () => { v.removeEventListener('canplay', f); res(); }; v.addEventListener('canplay', f); setTimeout(res, 1500); });
+    }
+    if (flipLogoBroken || !flipLogoEl || v.readyState < 3) return 0;
+    try { v.currentTime = 0; await v.play(); } catch (err) { return 0; }
+  }
+  v.classList.add('on');
+  return performance.now();
+}
+
+async function flipLogoStop(startedAt) {
+  const v = flipLogoEl;
+  if (!v || !startedAt) return;
+  const wait = FLIP_LOGO_MIN_MS - (performance.now() - startedAt);
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  v.classList.remove('on');
+  await new Promise(r => setTimeout(r, 160));
+  if (v.pause) v.pause();
+}
+
 async function flipTo(side) {
   const toBack = side === 'back';
   if (flipBusy || toBack === onBack) return;
   flipBusy = true;
   const root = document.documentElement;
   const appEl = document.getElementById('app');
+  let logoAt = 0;
   try {
     dialogOpen.val = false;
     dismissUndoToast();
     await flipCurtainTo(true);
+    logoAt = await flipLogoStart();
     if (toBack) {
       const frame = await loadBackMaker();
       try { // the back maker uses the same yellow / green menu theme as this page
@@ -8711,6 +8917,7 @@ async function flipTo(side) {
     console.warn('Could not flip the card maker:', err);
     showUndoToast('Could not open the card back maker.', () => {}, 6000, 'OK');
   } finally {
+    try { await flipLogoStop(logoAt); } catch (err) { /* the rings are only decoration */ }
     await flipCurtainTo(false);
     flipBusy = false;
   }
