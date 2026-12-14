@@ -580,6 +580,7 @@ a {
     from { transform: translateX(0); }
     to { transform: translateX(-50%); }
   }
+  /* The ticker keeps scrolling while the card flips and while the back is showing. */
 
   /* ---------- PORTRAIT ---------- */
   .portrait-col {
@@ -1356,8 +1357,8 @@ a {
   html.ed-hd .card.ill .stat-fill,
   html.ed-hd .card.ill .param-cell:not(.morale) .param-fill { background: #0a5a96; }
 
-  .ed-hd .editor-dialog, .ed-hd .editor-overlay, .ed-hd .tut-layer, .ed-hd .cheat-layer,
-  .ed-hd .hamburger-btn, .ed-hd .download-btn, .ed-hd .discord-btn, .ed-hd .instagram-btn, .ed-hd .linktree-btn, .ed-hd .tutorial-btn, .ed-hd .print-btn, .ed-hd .flip-btn {
+  html.ed-hd:not(.ed-dbg) .editor-dialog, html.ed-hd:not(.ed-dbg) .editor-overlay, html.ed-hd:not(.ed-dbg) .tut-layer, html.ed-hd:not(.ed-dbg) .cheat-layer,
+  html.ed-hd:not(.ed-dbg) .hamburger-btn, html.ed-hd:not(.ed-dbg) .download-btn, html.ed-hd:not(.ed-dbg) .discord-btn, html.ed-hd:not(.ed-dbg) .instagram-btn, html.ed-hd:not(.ed-dbg) .linktree-btn, html.ed-hd:not(.ed-dbg) .tutorial-btn, html.ed-hd:not(.ed-dbg) .print-btn, html.ed-hd:not(.ed-dbg) .flip-btn {
     --cc-bg: #0c0c0d;
     --cc-panel: #141416;
     --cc-panel-hi: #1e1e21;
@@ -2691,6 +2692,9 @@ a {
     row-gap: 10px;                     /* was 1.5% */
   }
   .ticker-tape { height: 29px; }       /* was 4% */
+  /* The tape sits along the bottom of the centred 1280x731 content block (exactly where it sits on the card back), not at
+     the bottom edge of the window-sized paper. In the 1280x731 export these offsets are 0, so the export is unchanged. */
+  .paper > .card > .ticker-tape { left: calc((100% - 1280px) / 2); right: auto; width: 1280px; bottom: calc((100% - 731px) / 2); }
   /* WATERMARK stays put on wide windows. It used to be the .card background, so it was sized and pinned to the edges of the
      whole (window-sized) paper and drifted/grew as the window widened. It now lives on a layer exactly the size of the
      centred 1280x731 content block (same box as .grid), so it keeps its size and its place relative to the card contents
@@ -6239,7 +6243,10 @@ function khakiToggle() {
 van.derive(() => {
   const on = editorYellow.val;
   const hd = watermarkChoice.val === 'helldivers';
-  document.documentElement.classList.toggle('ed-yellow', on || hd);
+  // Debug menu (green) stays green and keeps its buttons, including Flip, while the Helldivers watermark is on: only the
+  // card itself takes the Helldivers colours then (.ed-hd); the Helldivers editor/button palette needs the normal yellow theme.
+  document.documentElement.classList.toggle('ed-yellow', on);
+  document.documentElement.classList.toggle('ed-dbg', !on);
   document.documentElement.classList.toggle('ed-hd', hd);
   try { localStorage.setItem('cib-editor-theme', on ? 'yellow' : 'green'); } catch (e) {}
 });
@@ -6265,8 +6272,15 @@ van.derive(() => {
   } else if (was === 'helldivers' && roleSnapshot) {
     const snap = roleSnapshot;
     roleSnapshot = null;
-    rolePart.val = '';
-    rolePart.val = snap.role.slice(0, subtitleRoom(rolePart));
+    // Only a role that exists just for Helldivers (the default Helldiver or one of its presets) goes back to what the card
+    // had before; a role the person typed themselves, or one that is also a normal preset, is left alone.
+    const cur = String(rolePart.val || '').trim().toLowerCase();
+    const hdOnly = cur === HELLDIVERS_DEFAULT_ROLE.toLowerCase()
+      || (HELLDIVERS_PRESETS.some(r => r.toLowerCase() === cur) && !ROLE_PRESETS.some(r => String(r).toLowerCase() === cur));
+    if (hdOnly) {
+      rolePart.val = '';
+      rolePart.val = snap.role.slice(0, subtitleRoom(rolePart));
+    }
   }
   if (w === 'mgscon') {
     if (!occSnapshot && !isMamaOccupation(clsPart.val)) occSnapshot = { cls: clsPart.val };
@@ -8003,12 +8017,12 @@ const TUTORIAL_STEPS = [
     text: 'Want to make more than one card? Type a name and press Save To Memory Card to keep a copy of the design you are working on. Come back any time, press Load beside it, and pick up right where you left off. Each saved card keeps its own photo, text, bars and skills, so you can make as many designs as you like without losing any of them. Press Delete to remove one you no longer need. Saved cards stay in this browser on this device, so use the same browser when you return and avoid clearing your browser data. Loading a card replaces what is on screen, so save your current card first if you want to keep it.' },
   { title: 'SNAKE? SNAKE? SNAAAAAAAAAAKE!', editor: true, sel: '.editor-body > .editor-section.danger-zone',
     text: 'Reset Card puts every field back to the default template. You only get a few seconds to undo it, so use it only when necessary or if an update for the tool is available and the reset is recommended by Major Tommy.' },
+  { title: 'FLIP TO THE BACK', debugOnly: true, sel: '.flip-btn',
+    text: 'This button flips the maker over to the card back, where you set your name, occupation, contact details, a QR code and the group logo for the other side of your card. Press the same button over there to flip back to the front.' },
   { title: 'DOWNLOAD', sel: '.download-btn',
     text: 'If you are happy with your card and want to share it with others; Press this button to save it as a PNG image.' },
   { title: 'PRINT', sel: '.print-btn',
     text: 'Want a real card? Press this button to print it on one business card, or fill a business card sheet with your card and any cards you saved to a Memory Card, from your home printer.' },
-  { title: 'FLIP TO THE BACK', debugOnly: true, sel: '.flip-btn',
-    text: 'This button flips the maker over to the card back, where you set your name, occupation, contact details, a QR code and the group logo for the other side of your card. Press the same button over there to flip back to the front.' },
   { title: 'VR MISSION COMPLETED', text: 'That is all you need to know about the tool. You are ready to go out into the field as proud member of Cosplayers In Boxes! Press the ? button at the top any time to run this tutorial again.' },
 ];
 
@@ -8016,6 +8030,8 @@ let tutLayer = null;
 let tutEls = null;
 let tutIndex = 0;
 let tutKeepEditor = false; // set by the cheat-code highlight so the editor stays open when it closes
+let tutResume = null; // where the person left the tour with EXIT (null = start from the beginning)
+let tutMode = 'main';  // 'main' = the tour; 'cheat' = a one-off highlight after a cheat code
 let tutSteps = TUTORIAL_STEPS; // the steps of the tour currently running (debug-only steps dropped unless the debug menu is on)
 let tutTimers = [];
 
@@ -8048,11 +8064,11 @@ function tutBuild() {
   const fill = mk('span');
   prog.appendChild(fill);
   const nav = mk('div', 'tut-nav');
-  const skip = mk('button', 'tut-skip', 'SKIP');
+  const skip = mk('button', 'tut-skip', 'EXIT');
   const back = mk('button', 'tut-btn', '\u2190 BACK');
   const next = mk('button', 'tut-btn tut-primary', 'NEXT \u2192');
   [skip, back, next].forEach(b => { b.type = 'button'; });
-  skip.onclick = () => tutClose();
+  skip.onclick = () => tutClose(false);
   back.onclick = () => tutShow(tutIndex - 1);
   next.onclick = () => tutNext();
   nav.append(skip, back, next);
@@ -8066,16 +8082,19 @@ function tutOpen() {
   tutSteps = TUTORIAL_STEPS.filter(st => !st.debugOnly || !editorYellow.val);
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   dialogOpen.val = false;
+  tutMode = 'main';
   tutEls = tutBuild();
   tutLayer = tutEls.layer;
   document.body.appendChild(tutLayer);
   document.addEventListener('keydown', tutKey, true);
   window.addEventListener('resize', tutOnResize);
-  tutShow(0);
+  // Pick up where EXIT left off; if the tour was finished (or left on its last step) it starts again from the top.
+  tutShow(tutResume != null ? clamp(tutResume, 0, tutSteps.length - 2) : 0);
 }
 
-function tutClose() {
+function tutClose(finished) {
   if (!tutLayer) return;
+  if (tutMode === 'main') tutResume = (finished || tutIndex >= tutSteps.length - 1) ? null : tutIndex;
   tutTimers.forEach(clearTimeout);
   tutTimers = [];
   document.removeEventListener('keydown', tutKey, true);
@@ -8088,13 +8107,13 @@ function tutClose() {
 }
 
 function tutNext() {
-  if (tutIndex >= tutSteps.length - 1) tutClose();
+  if (tutIndex >= tutSteps.length - 1) tutClose(true);
   else tutShow(tutIndex + 1);
 }
 
 function tutKey(e) {
   if (!tutLayer) return;
-  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tutClose(); }
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tutClose(false); }
   else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); tutNext(); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); if (tutIndex > 0) tutShow(tutIndex - 1); }
 }
@@ -8117,7 +8136,7 @@ function tutShow(i) {
   e.fill.style.width = `${((tutIndex + 1) / n) * 100}%`;
   e.back.hidden = tutIndex === 0;
   e.next.textContent = tutIndex === n - 1 ? (st.lastLabel || 'FINISH') : 'NEXT \u2192';
-  e.skip.style.visibility = tutIndex === n - 1 ? 'hidden' : 'visible';
+  e.skip.style.visibility = (tutMode === 'cheat' && tutIndex === n - 1) ? 'hidden' : 'visible'; // EXIT stays on every step of the tour
   e.card.classList.remove('in');
   void e.card.offsetWidth; // restart the fade-in animation
   e.card.classList.add('in');
@@ -8623,6 +8642,7 @@ function cheatHighlight(code) {
     label: 'NEW FEATURE UNLOCKED', lastLabel: 'GOT IT',
   }));
   tutKeepEditor = true;
+  tutMode = 'cheat';
   dialogOpen.val = true;
   tutEls = tutBuild();
   tutLayer = tutEls.layer;
@@ -8837,6 +8857,118 @@ function EditorUI() {
 // page. Both sides share the editor theme (yellow / green debug menu); everything else is kept per side.
 let backFrame = null, backLoading = null, onBack = false, flipBusy = false;
 
+// The card back page has no print button of its own; add the same one the front has (it runs the same print dialog, which
+// opens above the back page), placed where it sits on the front: between Download and Discord.
+function syncBackPrint(frame) {
+  const idoc = frame.contentDocument;
+  if (!idoc || !idoc.body || idoc.getElementById('cib-back-print')) return;
+  const st = idoc.createElement('style');
+  st.textContent = `
+.print-btn{position:fixed;top:calc(var(--card-t,0px) + 24px);right:calc(var(--card-r,0px) + 216px);z-index:1000;width:52px;height:52px;display:flex;align-items:center;justify-content:center;background:var(--cc-panel);border:0;border-radius:0;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px));box-shadow:inset 0 0 0 1px var(--cc-line),inset 0 -3px 0 var(--cc-line);color:var(--cc-text);cursor:pointer;padding:0;transition:color .12s ease,background .12s ease,box-shadow .12s ease}
+.print-btn:hover{color:var(--cc-green);background:var(--cc-panel-hi);box-shadow:inset 0 0 0 1px var(--cc-green),inset 0 -3px 0 var(--cc-green)}
+.print-btn:focus-visible{outline:2px solid var(--cc-green);outline-offset:2px}
+.print-btn svg{width:26px;height:26px;fill:currentColor;display:block}
+.discord-btn{right:calc(var(--card-r,0px) + 280px)}
+.instagram-btn{right:calc(var(--card-r,0px) + 344px)}
+.linktree-btn{right:calc(var(--card-r,0px) + 408px)}
+@media (max-width:950px){
+  .print-btn{width:44px;height:44px;right:calc(8px + env(safe-area-inset-right,0px));top:164px}
+  .discord-btn{right:calc(8px + env(safe-area-inset-right,0px));top:216px}
+  .instagram-btn{right:calc(8px + env(safe-area-inset-right,0px));top:268px}
+  .linktree-btn{right:calc(8px + env(safe-area-inset-right,0px));top:320px}
+  .print-btn svg{width:22px;height:22px}
+}
+@media (max-width:950px) and (max-height:440px){
+  .print-btn{width:36px;height:36px;top:126px}
+  .discord-btn{top:166px}.instagram-btn{top:206px}.linktree-btn{top:246px}
+  .print-btn svg{width:18px;height:18px}
+}`;
+  idoc.head.appendChild(st);
+  const src = document.querySelector('.print-btn');
+  const b = idoc.createElement('button');
+  b.id = 'cib-back-print'; b.className = 'print-btn'; b.type = 'button';
+  b.setAttribute('aria-label', 'Print card on a business card'); b.title = 'Print card on a business card';
+  b.innerHTML = src ? src.innerHTML : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zM18 3H6v4h12V3z"/></svg>';
+  b.addEventListener('click', () => requestCardPrint(b));
+  const dl = idoc.getElementById('dlPngTop');
+  if (dl && dl.nextSibling) dl.parentNode.insertBefore(b, dl.nextSibling); else idoc.body.appendChild(b);
+}
+
+// Make the back's tape exactly as thick on screen as the front's, whatever scale each side is fitted at (the front is the master).
+function matchBackTapeSize(frame) {
+  try {
+    const idoc = frame.contentDocument;
+    const bt = idoc && idoc.getElementById('cib-back-ticker'), bw = idoc && idoc.getElementById('paperWrap');
+    const ft = document.querySelector('.ticker-tape');
+    if (!bt || !bw || !ft || !bw.offsetWidth) return;
+    const fh = ft.getBoundingClientRect().height;
+    const bk = bw.getBoundingClientRect().width / bw.offsetWidth; // the back card's current scale
+    if (fh > 0 && bk > 0) bt.style.height = (fh / bk) + 'px';
+    // Line the back card up with the front's content block to the fraction of a pixel (each side rounds its own fit to whole
+    // pixels, which left the back's tape about half a pixel higher and its text a pixel higher than the front's).
+    bw.style.translate = '';
+    const a = ft.getBoundingClientRect(), b = bt.getBoundingClientRect();
+    const dx = a.left - b.left, dy = a.bottom - b.bottom;
+    if (Math.abs(dx) < 3 && Math.abs(dy) < 3) bw.style.translate = dx + 'px ' + dy + 'px';
+  } catch (e) { /* cosmetic */ }
+}
+
+// The ticker tape on the card front is a live overlay. The card back gets the same overlay (same bar, text, font and speed),
+// laid over the bottom of the back card inside the back page. It is not part of the card artwork, so it is never in the
+// downloads. Its scroll position is matched to the front's so the tape carries on from where it was.
+function syncBackTicker(frame) {
+  const idoc = frame.contentDocument;
+  if (!idoc || !idoc.body) return;
+  const wrap = idoc.getElementById('paperWrap');
+  if (!wrap) return;
+  if (!idoc.getElementById('cib-back-ticker-style')) {
+    const fonts = [];
+    try {
+      for (const sh of Array.from(document.styleSheets)) {
+        let rules; try { rules = sh.cssRules; } catch (e) { continue; }
+        for (const r of Array.from(rules || [])) if (r.type === CSSRule.FONT_FACE_RULE && /inter/i.test(r.style.getPropertyValue('font-family'))) fonts.push(r.cssText);
+      }
+    } catch (e) { /* the tape just uses the fallback font */ }
+    const st = idoc.createElement('style');
+    st.id = 'cib-back-ticker-style';
+    st.textContent = fonts.join('\n');
+    const rulesEl = idoc.createElement('style'); rulesEl.id = 'cib-back-ticker-rules';
+    idoc.head.appendChild(rulesEl);
+    idoc.head.appendChild(st);
+  }
+  let tape = idoc.getElementById('cib-back-ticker');
+  if (!tape) {
+    tape = idoc.createElement('div');
+    tape.id = 'cib-back-ticker'; tape.className = 'ticker-tape'; tape.setAttribute('aria-hidden', 'true');
+    tape.innerHTML = '<div class="ticker-track"><span class="ticker-segment"></span><span class="ticker-segment"></span></div>';
+    wrap.appendChild(tape);
+  }
+  { // take the look straight from the front's tape, so the text is exactly as wide as there and sits at the same place
+    const fs = document.querySelector('.ticker-segment'), ft = document.querySelector('.ticker-tape');
+    if (fs && ft) {
+      const c = getComputedStyle(fs);
+      const rEl = idoc.getElementById('cib-back-ticker-rules');
+      if (rEl) rEl.textContent = `
+.ticker-tape{position:absolute;left:0;right:0;bottom:0;height:${ft.offsetHeight || 29}px;background:#000;overflow:hidden;display:flex;align-items:center;z-index:5;pointer-events:none}
+.ticker-track{display:inline-flex;white-space:nowrap;animation:ticker-scroll 64s linear infinite;will-change:transform}
+.ticker-tape,.ticker-track{line-height:${getComputedStyle(ft).lineHeight}}
+.ticker-segment{display:inline-block;padding-right:${c.paddingRight};color:#fff;font-size:${c.fontSize};letter-spacing:${c.letterSpacing};word-spacing:${c.wordSpacing};white-space:pre;font-family:${c.fontFamily};font-weight:${c.fontWeight};font-style:${c.fontStyle};line-height:${c.lineHeight};text-transform:${c.textTransform};font-kerning:${c.fontKerning};font-variant-ligatures:${c.fontVariantLigatures};text-rendering:${c.textRendering}}
+@keyframes ticker-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}`;
+    }
+  }
+  tape.querySelectorAll('.ticker-segment').forEach(sg => { sg.textContent = ticker.val; });
+  try { // carry on from the front's position
+    const fa = document.querySelector('.ticker-track') && document.querySelector('.ticker-track').getAnimations()[0];
+    const ba = tape.querySelector('.ticker-track').getAnimations()[0];
+    if (fa && ba) {
+      // The two pages have their own clocks; line the back tape up by start time, correcting for the difference between them.
+      const gap = document.timeline.currentTime - idoc.timeline.currentTime;
+      if (fa.startTime != null && isFinite(gap)) ba.startTime = fa.startTime - gap;
+      else if (fa.currentTime != null) ba.currentTime = fa.currentTime;
+    }
+  } catch (e) { /* position match is only cosmetic */ }
+}
+
 function loadBackMaker() {
   if (backLoading) return backLoading;
   backLoading = new Promise((resolve, reject) => {
@@ -8848,7 +8980,7 @@ function loadBackMaker() {
     frame.className = 'back-frame';
     frame.title = 'Card back maker';
     frame.inert = true;
-    frame.addEventListener('load', () => { backFrame = frame; resolve(frame); }, { once: true });
+    frame.addEventListener('load', () => { try { syncBackTicker(frame); } catch (err) { console.warn('Back ticker:', err); } try { syncBackPrint(frame); } catch (err) { console.warn('Back print button:', err); } backFrame = frame; resolve(frame); }, { once: true });
     frame.srcdoc = html;
     document.body.appendChild(frame);
   });
@@ -8857,8 +8989,8 @@ function loadBackMaker() {
 }
 
 // ---- The flip itself: a real 3D turn of the card, 0.5 s in total ----
-// First half: the side that is showing turns away (0 to 90 degrees) and darkens a little. Second half: the other side
-// turns in from edge-on to flat. So both sides are seen while it flips. Only the card turns; the toolbar buttons stay put.
+// Both sides turn at the same time and cross-fade: the showing side swings away while the other swings in, so at the
+// halfway point both are visible (angled), never a blank edge-on card. Only the card turns; the toolbar buttons stay put.
 const FLIP_MS = 500;
 function flipSpin(el, fromDeg, toDeg, ms, easing, dimFrom, dimTo) {
   if (!el) return null;
@@ -8878,8 +9010,9 @@ function flipSpin(el, fromDeg, toDeg, ms, easing, dimFrom, dimTo) {
   const base = ' matrix(' + [m.a, m.b, m.c, m.d, m.e, m.f].join(',') + ')';
   const at = deg => 'translate(' + cx + 'px, ' + cy + 'px) perspective(' + P + 'px) rotateY(' + deg + 'deg) translate(' + (-cx) + 'px, ' + (-cy) + 'px)' + base;
   return el.animate(
-    [{ transform: at(fromDeg), transformOrigin: '0 0', filter: 'brightness(' + dimFrom + ')' },
-     { transform: at(toDeg),   transformOrigin: '0 0', filter: 'brightness(' + dimTo + ')' }],
+    (dimFrom === dimTo
+      ? [{ transform: at(fromDeg), transformOrigin: '0 0' }, { transform: at(toDeg), transformOrigin: '0 0' }]
+      : [{ transform: at(fromDeg), transformOrigin: '0 0', opacity: dimFrom }, { transform: at(toDeg), transformOrigin: '0 0', opacity: dimTo }]),
     { duration: ms, easing: easing, fill: 'both' });
 }
 
@@ -8953,84 +9086,177 @@ async function flipTo(side) {
   if (flipBusy || toBack === onBack) return;
   flipBusy = true;
   const root = document.documentElement;
+  root.classList.add('cib-flipping');
   const appEl = document.getElementById('app');
   const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const half = FLIP_MS / 2;
-  let outAnim = null, inAnim = null;
+  const ANG = 75; // how far each side swings (never fully edge-on)
+  const anims = [];
+  let restoreBg = () => {};
+  let tapeCleanup = () => {};
+  let tapeHide = () => {};
+  let perfCleanup = () => {};
+  let freshLoadFlip = false;
   try {
     const wasOpen = dialogOpen.val;
     dialogOpen.val = false;
     dismissUndoToast();
+    const freshLoad = toBack && !backFrame;
+    freshLoadFlip = freshLoad; // only true if the flip is pressed before the background preload finished
     const frame = toBack ? await loadBackMaker() : backFrame;
+    const idoc = frame.contentDocument;
+    if (toBack) { try { syncBackTicker(frame); } catch (err) { /* ticker is cosmetic */ } }
     if (toBack) {
       try { // the back maker uses the same yellow / green menu theme as this page
-        const idoc = frame.contentDocument;
         idoc.documentElement.classList.toggle('ed-yellow', editorYellow.val);
         if (editorYellow.val) {
           const dbgTab = idoc.getElementById('t_dbg');
           if (dbgTab && dbgTab.classList.contains('on') && frame.contentWindow.showCardTab) frame.contentWindow.showCardTab(idoc.getElementById('tb_text'));
         }
       } catch (err) { console.warn('Could not match the card back theme:', err); }
+    } else {
+      try { editorYellow.val = idoc.documentElement.classList.contains('ed-yellow'); } catch (err) { /* keep the current theme */ }
     }
-    if (wasOpen) await new Promise(r => setTimeout(r, 50)); // let the editor panel close before the card turns
+    if (wasOpen) await new Promise(r => setTimeout(r, 50)); // let the editor panel close first
 
-    // ---- first half: the side that is showing turns edge-on ----
-    if (animate) {
-      let outWrap;
-      if (toBack) { applyMobileScale(); outWrap = appEl.querySelector('.paper-scale-wrap'); }
-      else { outWrap = frame.contentDocument.getElementById('paperWrap'); }
-      window.__cibFlipping = true; // applyMobileScale() waits while the card is turning (it measures the card's position)
-      outAnim = flipSpin(outWrap, 0, toBack ? -90 : 90, half, 'ease-in', 1, 0.5);
-      if (outAnim) await outAnim.finished;
-    }
+    // Show both sides at once: the back frame goes see-through so the front card shows behind it.
+    const h = idoc.documentElement, bd = idoc.body;
+    const oldBg = [frame.style.background, h.style.background, bd.style.background];
+    restoreBg = () => { frame.style.background = oldBg[0]; h.style.background = oldBg[1]; bd.style.background = oldBg[2]; };
+    if (animate) { frame.style.background = 'transparent'; h.style.background = 'transparent'; bd.style.background = 'transparent'; }
 
-    // ---- swap sides while the old one is edge-on (invisible) and the new one starts edge-on ----
-    let inWrap;
     if (toBack) {
-      appEl.style.visibility = 'hidden';
-      appEl.inert = true;
+      applyMobileScale();
+      frame.classList.add('show'); frame.inert = false;
+      try { frame.contentWindow.dispatchEvent(new Event('resize')); } catch (err) { /* ignore */ }
+      // The back page fits its card again on its own a frame or two after it loads (first time only). Let that finish
+      // before the card starts turning, or it would measure the card mid-turn and land off-centre.
+      if (freshLoad) await new Promise(res => {
+        const fw = frame.contentWindow; let n = 0, done = false;
+        const fin = () => { if (!done) { done = true; res(); } };
+        const step = () => { if (++n >= 3) { fin(); return; } fw.requestAnimationFrame(step); };
+        try { fw.requestAnimationFrame(step); } catch (e) { fin(); }
+        setTimeout(fin, 150);
+      });
+      try { frame.contentWindow.dispatchEvent(new Event('resize')); } catch (err) { /* ignore */ }
+      matchBackTapeSize(frame);
+    } else {
+      root.classList.remove('cib-on-back');
+      appEl.style.visibility = ''; appEl.inert = false;
+      window.dispatchEvent(new Event('resize'));
+      // The front has just been refitted: make the back's tape exactly as thick as the front's tape will be when it lands, so the
+      // flat copy that runs during the flip and the real front tape have the same thickness at the hand-over.
+      matchBackTapeSize(frame);
+    }
+    if (animate) {
+      const frontWrap = appEl.querySelector('.paper-scale-wrap');
+      const backWrap = idoc.getElementById('paperWrap');
+      // Smoothness: put both cards on their own layers and let the side that is about to appear paint once while it is still
+      // invisible, so the first frames of the turn do not have to draw a whole card (this was the stutter at the start).
+      const perfEls = [frontWrap, backWrap].filter(Boolean);
+      perfEls.forEach(w => { w.style.willChange = 'transform, opacity'; });
+      frame.style.willChange = 'opacity';
+      if (toBack) frame.style.opacity = '0'; else if (frontWrap) frontWrap.style.opacity = '0';
+      perfCleanup = () => { perfEls.forEach(w => { w.style.willChange = ''; }); frame.style.willChange = ''; frame.style.opacity = ''; if (frontWrap) frontWrap.style.opacity = ''; };
+      // The ticker tape must not be touched by the flip: hide the two tapes that sit on the cards (they would turn and fade
+      // with them) and run one flat copy in the same place, in step with the real tape, until the flip is over.
+      try {
+        const frontTape = appEl.querySelector('.ticker-tape');
+        const backTape = idoc.getElementById('cib-back-ticker');
+        const srcTape = toBack ? frontTape : backTape;
+        const fr = frame.getBoundingClientRect();
+        const r = srcTape ? srcTape.getBoundingClientRect() : null;
+        const off = toBack ? { x: 0, y: 0 } : { x: fr.left, y: fr.top };
+        if (frontTape && r && r.width > 0) {
+          const k = r.width / srcTape.offsetWidth, th = srcTape.offsetHeight || 29;
+          const ov = document.createElement('div');
+          // Placed and sized the same way as the real tape (design pixels, moved and scaled with a transform), so the browser
+          // draws its edges exactly as it draws the real tape's. Fractional left/top/height boxes are pixel-snapped differently
+          // by Chromium-based browsers and would make the copy look a pixel or two thicker.
+          ov.style.cssText = 'position:fixed;left:0;top:0;overflow:hidden;pointer-events:none;z-index:100000;background:#000;transform-origin:0 0;'
+            + 'width:' + srcTape.offsetWidth + 'px;height:' + th + 'px;'
+            + 'transform:translate(' + (off.x + r.left) + 'px,' + (off.y + r.top) + 'px) scale(' + k + ');';
+          const inner = document.createElement('div');
+          const pcs = getComputedStyle(frontTape.parentElement);
+          inner.style.cssText = 'position:relative;width:100%;height:100%;font-size:' + pcs.fontSize + ';font-family:' + pcs.fontFamily + ';';
+          const copy = frontTape.cloneNode(true);
+          copy.style.cssText = 'position:absolute;left:0;top:0;right:auto;bottom:auto;width:100%;height:' + th + 'px;';
+          { // the copy sits outside the card, so give it the text settings it would have inherited from the card
+            const pairs = [[frontTape, copy], [frontTape.querySelector('.ticker-track'), copy.querySelector('.ticker-track')]];
+            frontTape.querySelectorAll('.ticker-segment').forEach((sg, i) => pairs.push([sg, copy.querySelectorAll('.ticker-segment')[i]]));
+            const props = ['lineHeight', 'fontSize', 'fontFamily', 'fontWeight', 'fontStyle', 'letterSpacing', 'wordSpacing', 'textTransform', 'fontKerning', 'fontVariantLigatures', 'textRendering', 'paddingRight'];
+            pairs.forEach(([a, b]) => { if (!a || !b) return; const cs = getComputedStyle(a); props.forEach(pn => { b.style[pn] = cs[pn]; }); });
+            copy.style.height = th + 'px';
+          }
+          inner.appendChild(copy); ov.appendChild(inner); document.body.appendChild(ov);
+          const fa = frontTape.querySelector('.ticker-track').getAnimations()[0];
+          const ca = copy.querySelector('.ticker-track').getAnimations()[0];
+          // Same start time as the real tape (same page, same clock) = exactly the same scroll position, with no lost frame.
+          if (fa && ca) { if (fa.startTime != null) ca.startTime = fa.startTime; else if (fa.currentTime != null) ca.currentTime = fa.currentTime; }
+          const prevF = frontTape.style.visibility, prevB = backTape ? backTape.style.visibility : '';
+          // The copy is drawn on top of the real tape first (identical pixels); the real tapes are only hidden once the copy
+          // has been painted, so there is no frame in between with no tape, and at the end the real tape shows again first.
+          tapeHide = () => { frontTape.style.visibility = 'hidden'; if (backTape) backTape.style.visibility = 'hidden'; };
+          tapeCleanup = () => {
+            frontTape.style.visibility = prevF; if (backTape) backTape.style.visibility = prevB;
+            requestAnimationFrame(() => requestAnimationFrame(() => ov.remove()));
+          };
+        }
+      } catch (err) { console.warn('Ticker overlay:', err); }
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); // let the incoming side and the tape copy paint once
+      tapeHide();
+      window.__cibFlipping = true;
+      const d = { duration: FLIP_MS, easing: 'ease-in-out', fill: 'both' };
+      if (toBack) {
+        anims.push(frame.animate([{ opacity: 0 }, { opacity: 1 }], d));
+        anims.push(flipSpin(frontWrap, 0, -ANG, FLIP_MS, 'ease-in-out', 1, 0));
+        anims.push(flipSpin(backWrap, ANG, 0, FLIP_MS, 'ease-in-out', 1, 1));
+      } else {
+        anims.push(frame.animate([{ opacity: 1 }, { opacity: 0 }], d));
+        anims.push(flipSpin(backWrap, 0, ANG, FLIP_MS, 'ease-in-out', 1, 1));
+        anims.push(flipSpin(frontWrap, -ANG, 0, FLIP_MS, 'ease-in-out', 0, 1));
+      }
+      await Promise.all(anims.filter(Boolean).map(a => a.finished));
+    }
+
+    // Done turning: settle on the new side.
+    if (toBack) {
+      appEl.style.visibility = 'hidden'; appEl.inert = true;
       root.classList.add('cib-on-back');
-      frame.classList.add('show');
-      frame.inert = false;
       onBack = true;
       try {
-        frame.contentWindow.dispatchEvent(new Event('resize')); // fit the card to the frame now that it is showing
         frame.contentWindow.focus();
-        const b = frame.contentDocument.getElementById('flipBtn');
+        const b = idoc.getElementById('flipBtn');
         if (b) b.focus({ preventScroll: true });
       } catch (err) { /* focus is only a convenience */ }
-      inWrap = frame.contentDocument.getElementById('paperWrap');
-      if (animate) inAnim = flipSpin(inWrap, 90, 0, half, 'ease-out', 0.5, 1);
     } else {
-      try { editorYellow.val = backFrame.contentDocument.documentElement.classList.contains('ed-yellow'); } catch (err) { /* keep the current theme */ }
-      if (backFrame) { backFrame.classList.remove('show'); backFrame.inert = true; }
-      root.classList.remove('cib-on-back');
-      appEl.style.visibility = '';
-      appEl.inert = false;
+      frame.classList.remove('show'); frame.inert = true;
       onBack = false;
-      window.__cibFlipping = false;
-      window.dispatchEvent(new Event('resize')); // refit the card and toolbar (runs now: the flip guard is off for a moment)
-      inWrap = appEl.querySelector('.paper-scale-wrap');
-      if (animate) { window.__cibFlipping = true; inAnim = flipSpin(inWrap, -90, 0, half, 'ease-out', 0.5, 1); }
       const fb = document.querySelector('.flip-btn');
       const shown = fb && getComputedStyle(fb).display !== 'none';
       const target = shown ? fb : document.querySelector('.hamburger-btn'); // the flip button is hidden outside the debug menu
       if (target) target.focus({ preventScroll: true });
     }
-    if (outAnim) { outAnim.cancel(); outAnim = null; } // the old side is hidden now
-    // ---- second half: the new side turns in ----
-    if (inAnim) await inAnim.finished;
   } catch (err) {
     console.warn('Could not flip the card maker:', err);
     showUndoToast('Could not open the card back maker.', () => {}, 6000, 'OK');
   } finally {
-    if (outAnim) { try { outAnim.cancel(); } catch (e) { /* already gone */ } }
-    if (inAnim) { try { inAnim.cancel(); } catch (e) { /* already gone */ } }
+    anims.forEach(a => { if (a) { try { a.cancel(); } catch (e) { /* already gone */ } } });
+    try { restoreBg(); } catch (e) { /* ignore */ }
+    try { tapeCleanup(); } catch (e) { /* ignore */ }
+    try { perfCleanup(); } catch (e) { /* ignore */ }
+    // Only redo the fitting when something needs it (the very first load): doing it every time forced a full re-layout of
+    // both pages right as the flip ended, which showed up as a hitch.
+    if (onBack && freshLoadFlip) { try { backFrame.contentWindow.fitCard && backFrame.contentWindow.fitCard(); } catch (e) { /* ignore */ } if (backFrame) matchBackTapeSize(backFrame); }
+    root.classList.remove('cib-flipping');
     window.__cibFlipping = false;
-    if (!onBack) applyMobileScale(); // settle the front card's fit (a refit that was held back during the turn)
+    if (!onBack && window.__cibFlipRefit) applyMobileScale(); // only if a refit was held back during the turn
+    window.__cibFlipRefit = false;
     flipBusy = false;
   }
 }
+// Load the card back maker quietly in the background soon after the page opens, so its own start-up fitting is long done
+// by the first flip and the flip can start at once, with no wait.
+window.addEventListener('load', () => { setTimeout(() => { try { loadBackMaker().catch(() => {}); } catch (e) { /* ignore */ } }, 1200); });
 window.cibFlip = flipTo; // the card back maker calls this from its own flip button
 
 // ---------- mount ----------
@@ -9125,7 +9351,7 @@ function anchorToolbar(wrap, root, narrow) {
   root.style.setProperty('--card-r', narrow ? '0px' : Math.max(0, Math.round(VP.w() - r.right)) + 'px');
 }
 function applyMobileScale() {
-  if (window.__cibFlipping) return; // the card is mid-flip; flipTo() refits when it is done
+  if (window.__cibFlipping) { window.__cibFlipRefit = true; return; } // the card is mid-flip; flipTo() refits when it is done
   // The card is never scaled: it is always drawn at its fixed 1280px design size, so window size
   // and browser toolbars can't change how big anything is. All this does is position it:
   //  - centred in the window on whole pixels (a fractional offset makes the pixel font render
