@@ -2140,7 +2140,7 @@ a {
   .about-me-field { margin-top: 8px; }
   /* Field labels in IDENTITY follow the heading's lettering, a size down. */
   .editor-section .identity-grid .field > :first-child,
-  .editor-section .about-me-field > :first-child {
+  .editor-section .about-me-field > .unused {
     font-family: var(--ed-pw) !important;
     font-size: 26px !important;
     letter-spacing: 0.06em !important;
@@ -2152,7 +2152,7 @@ a {
   }
   @media (max-width: 950px), (hover: none) and (pointer: coarse) {
     .editor-section .identity-grid .field > :first-child,
-    .editor-section .about-me-field > :first-child { font-size: 20px !important; }
+    .editor-section .about-me-field > .unused { font-size: 20px !important; }
   }
   /* Occupation / Role / Pronouns use the same three columns, boxes and title size as Life / Psyche / GMP+. The size
      follows the column width so the longest title never wraps. */
@@ -3032,6 +3032,8 @@ html :is(.editor-dialog,#_) .ed-foot{max-height:30vh;overflow-y:auto;padding-top
   let current = null, queued = false;
   const names = { 'BASIC INFORMATION': 'Basic Info', 'PARAMETERS AND SKILLS': 'Parameters' };
   const title = sec => ((sec.querySelector('h3') || {}).textContent || 'More').replace(/[<>]/g, '').trim();
+  // Sections that share one tab.
+  const group = sec => /FONTS|METADATA/.test(title(sec)) ? 'Debug' : /MEMORY CARD|GAME OVER|CHEAT CODES/.test(title(sec)) ? 'Save To Memory Card' : names[title(sec)] || title(sec);
   function sync() {
     queued = false;
     const body = document.querySelector('.editor-dialog .editor-body');
@@ -3047,32 +3049,47 @@ html :is(.editor-dialog,#_) .ed-foot{max-height:30vh;overflow-y:auto;padding-top
     const all = [...body.querySelectorAll(':scope > .editor-section')];
     all.forEach(sec => sec.classList.contains('tab-off') && sec.classList.remove('tab-off'));
     const list = all.filter(sec => getComputedStyle(sec).display !== 'none');
-    if (!list.includes(current)) current = list[0];
-    all.forEach(sec => sec !== current && sec.classList.add('tab-off'));
-    const row = bar.firstChild, key = list.map(title).join('|');
+    const groups = [...new Set(list.map(group))].sort((a, b) => (a === 'Debug') - (b === 'Debug'));   // Debug goes last
+    if (!groups.includes(current)) current = groups[0];
+    all.forEach(sec => group(sec) !== current && sec.classList.add('tab-off'));
+    // One running NO.xx across every header, in tab order, so it never restarts on the next tab.
+    groups.flatMap(name => list.filter(sec => group(sec) === name))
+      .flatMap(sec => [...sec.querySelectorAll('h3')])
+      .forEach((h, i) => { h.dataset.no = 'NO.' + String(i + 1).padStart(2, '0'); });
+    const row = bar.firstChild, key = groups.join('|');
     if (row.dataset.key !== key) {
       row.dataset.key = key;
-      row.replaceChildren(...list.map(sec => {
+      row.replaceChildren(...groups.map(name => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.textContent = names[title(sec)] || title(sec);
-        b.onclick = () => { current = sec; body.scrollTop = 0; sync(); };
+        b.textContent = name;
+        b.onclick = () => { current = name; body.scrollTop = 0; sync(); };
         return b;
       }));
     }
     [...row.children].forEach((b, i) => {
-      b.classList.toggle('on', list[i] === current);
-      b.setAttribute('aria-pressed', list[i] === current);
+      b.classList.toggle('on', groups[i] === current);
+      b.setAttribute('aria-pressed', groups[i] === current);
     });
     watch.takeRecords();   // ignore the changes made just now
   }
   const watch = new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(sync); } });
   // The tour calls this so the section it is explaining is on screen.
-  window.cibShowTab = el => { const sec = el && el.closest('.editor-section'); if (sec) { current = sec; sync(); } };
+  window.cibShowTab = el => { const sec = el && el.closest('.editor-section'); if (sec) { current = group(sec); sync(); } };
   const start = () => { watch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] }); sync(); };
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', start) : start();
 })();
 </script>
+<style id="cib-numbers">
+.editor-dialog .editor-section::before { display: none !important; }
+.editor-dialog .editor-section h3 { position: relative; padding-right: 92px !important; }
+.editor-dialog .editor-section h3[data-no]::before { content: attr(data-no); position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+  font-size: 21px; letter-spacing: 0.1em; color: var(--cc-dim); opacity: 0.6; text-shadow: none; }
+@media (max-width: 600px) { .editor-dialog .editor-section h3[data-no]::before { font-size: 15px; } .editor-dialog .editor-section h3 { padding-right: 70px !important; } }
+</style>
+<style id="cib-subheads">
+.editor-dialog .editor-section > .about-me-field, .editor-dialog .editor-section > .watermark-block { margin-top: 22px; }
+</style>
 <style id="cib-param-inline">
 @layer cib {
 html .editor-dialog .param-grid .param-edit-row:not(.skill-card){grid-template-columns:28px minmax(0,1fr) 40px auto!important;grid-template-areas:"icon name num step"!important;align-items:center;gap:3px!important;padding:4px 3px 4px 4px}
@@ -6170,7 +6187,7 @@ function setupDropzone(container) {
 }
 
 // ---------- memory cards (several named designs kept in this browser) ----------
-// Only offered in the debug menu (green editor theme) for now; see the MemoryCardSection() line in the editor dialog.
+// Offered in both the normal editor and the debug menu.
 // "Save to Memory Card" keeps a named copy of the card in this browser (IndexedDB) so people can come back later, load it, and keep
 // making more cards without losing any design. Nothing leaves the device and no file is downloaded.
 // The list of saved cards lives in IndexedDB (the same database the photos use, under its own key), so it is not held
@@ -6999,7 +7016,8 @@ function Dialog() {
     div({ class: 'editor-body' },
 
       div({ class: 'editor-section' },
-        h3({}, span({ class: 'br' }, '<'), 'BASIC INFORMATION', span({ class: 'br' }, '>')),
+        div({ class: 'basic-block' },
+          h3({}, span({ class: 'br' }, '<'), 'BASIC INFORMATION', span({ class: 'br' }, '>')),
         // Photo and identity fields share one compact block: portrait dropzone on the left,
         // text fields and the halftone switch on the right.
         div({ class: 'identity-grid' },
@@ -7024,33 +7042,34 @@ function Dialog() {
             halftoneSliders(),
           ),
         ),
-        div({ class: 'field about-me-field' }, div({}, 'About Me'), quoteTextarea(quote)),
+        ),
+        div({ class: 'about-me-field' }, h3({}, span({ class: 'br' }, '<'), 'ABOUT ME', span({ class: 'br' }, '>')), quoteTextarea(quote)),
+        div({ class: 'watermark-block' },
+          h3({}, span({ class: 'br' }, '<'), 'WATERMARK', span({ class: 'br' }, '>')),
+          div({ class: 'current-photo-hint' }, 'Background artwork behind the card.'),
+          watermarkSelect(),
+          khakiToggle(),
+        ),
         div({ class: 'current-photo-hint', style: 'margin:10px 0 0;' },
           'You can also paste a picture with Ctrl+V. To bring back a card you made earlier, drop the PNG you downloaded from this tool onto the photo box. Your card autosaves in this browser only, so download it to keep a copy.'),
       ),
 
       div({ class: 'editor-section' },
-        h3({}, span({ class: 'br' }, '<'), 'PARAMETERS AND SKILLS', span({ class: 'br' }, '>')),
+        h3({}, span({ class: 'br' }, '<'), 'PARAMETERS', span({ class: 'br' }, '>')),
         label({ class: 'pixel-mode-toggle' },
           pixelIconCheckbox(),
           'Use Peace Walker Icons Instead Of Emojis',
         ),
         ParamsEditorSection(),
+        div({ class: 'skills-head', style: 'margin-top:22px;' }, h3({}, span({ class: 'br' }, '<'), 'SKILLS', span({ class: 'br' }, '>'))),
         div({ class: 'param-grid', style: 'margin-top:6px;' },
           ...skills.map((s, i) => SkillEditRow(s, i)),
         ),
       ),
 
-      div({ class: 'editor-section' },
-        h3({}, span({ class: 'br' }, '<'), 'WATERMARK', span({ class: 'br' }, '>')),
-        div({ class: 'current-photo-hint' }, 'Background artwork behind the card.'),
-        watermarkSelect(),
-        khakiToggle(),
-      ),
-
       () => editorYellow.val ? span({ style: 'display:none;' }) : FontsSection(),
 
-      () => editorYellow.val ? span({ style: 'display:none;' }) : MemoryCardSection(),
+      MemoryCardSection(),
 
       () => editorYellow.val ? span({ style: 'display:none;' }) : ReviewMetadataSection(),
 
@@ -8723,15 +8742,15 @@ const TUTORIAL_STEPS = [
     text: 'Click the box and write a short bio to tell others about yourself. This card can be shared with others or even printed out and carried with you. So make sure it reflects who you are! You can always edit it later. This application SHOULD remember your text (Bugs Can Still happen). It holds up to 5 rows of text so it always fits.' },
   { title: 'EDIT MENU', sel: '.hamburger-btn',
     text: 'This button opens the full editor. Everything on the card can be changed there too, laid out as simple forms. Press NEXT and we will open it.' },
-  { title: 'BASIC INFORMATION', editor: true, sel: '.editor-body > .editor-section:nth-child(1)',
+  { title: 'BASIC INFORMATION', editor: true, sel: '.editor-body .basic-block',
     text: 'Photo, codename, Occupation / Role / Pronouns, and the LIFE, PSYCHE and GMP numbers. The halftone switch gives your photo a black and white dot-screen print look like they have in Peace Walker. It is on by default and you can switch it off.' },
   { title: 'ABOUT ME', editor: true, sel: '.editor-body .about-me-field',
     text: 'Allow you to write your bio here instead of on the card. It is capped at 5 rows so it always fits the Bio Box.' },
+  { title: 'CARD WATERMARK', editor: true, sel: '.editor-body .watermark-block',
+    text: 'Choose the background artwork behind the card. The khaki switch turns the paper colour off, which is handy when printing on coloured card stock.' },
   { title: 'PARAMETERS AND SKILLS', editor: true, sel: '.editor-body > .editor-section:nth-child(2)',
     text: 'Just like you can interact with the card to set each parameter\u2019s level, set sickness values, and add skills; you can also make edits in the editor.  The top switch swaps between Peace Walker icons and emojis. If you want to customize the emojis and therefol what they represent. You can do so here. I might look strange when showing to others in the group as what it is set up as now is seen as the default.' },
-  { title: 'CARD WATERMARK', editor: true, sel: '.editor-body > .editor-section:nth-child(3)',
-    text: 'Choose the background artwork behind the card. The khaki switch turns the paper colour off, which is handy when printing on coloured card stock.' },
-  { title: 'NOW LET ME READ YOUR MIND', debugOnly: true, editor: true, sel: '.editor-body > .editor-section.memory-card-section',
+  { title: 'NOW LET ME READ YOUR MIND', editor: true, sel: '.editor-body > .editor-section.memory-card-section',
     text: 'Want to make more than one card? Type a name and press Save To Memory Card to keep a copy of the design you are working on. Come back any time, press Load beside it, and pick up right where you left off. Each saved card keeps its own photo, text, bars and skills, so you can make as many designs as you like without losing any of them. Press Delete to remove one you no longer need. Saved cards stay in this browser on this device, so use the same browser when you return and avoid clearing your browser data. Loading a card replaces what is on screen, so save your current card first if you want to keep it.' },
   { title: 'SNAKE? SNAKE? SNAAAAAAAAAAKE!', editor: true, sel: '.editor-body > .editor-section.danger-zone',
     text: 'Reset Card puts every field back to the default template. You only get a few seconds to undo it, so use it only when necessary or if an update for the tool is available and the reset is recommended by Major Tommy.' },
