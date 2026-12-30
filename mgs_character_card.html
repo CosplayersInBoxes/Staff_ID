@@ -3674,7 +3674,7 @@ html :is(.editor-dialog,#_) .ed-foot{max-height:30vh;overflow-y:auto;padding-top
     <button class="editor-close" id="closeBtn" type="button" aria-label="Close menu">&#x2715;</button>
   </div>
   <div class="ed-tabs"><div class="tabs" id="tabs" role="tablist" aria-label="Card back settings">
-    <button role="tab" id="tb_text" aria-controls="t_text" aria-selected="true" tabindex="0" data-t="t_text" class="on">Modify Info and Appearance</button><button role="tab" id="tb_qr" aria-controls="t_qr" aria-selected="false" tabindex="-1" data-t="t_qr" class="dbg-only">QR</button><button role="tab" id="tb_logo" aria-controls="t_logo" aria-selected="false" tabindex="-1" data-t="t_logo" class="dbg-only">Logo</button><button role="tab" id="tb_box" aria-controls="t_box" aria-selected="false" tabindex="-1" data-t="t_box" class="dbg-only">Box</button><button role="tab" id="tb_top" aria-controls="t_top" aria-selected="false" tabindex="-1" data-t="t_top">Top of box</button><button role="tab" id="tb_dbg" aria-controls="t_dbg" aria-selected="false" tabindex="-1" data-t="t_dbg" class="dbg-only">Debug</button></div></div>
+    <button role="tab" id="tb_text" aria-controls="t_text" aria-selected="true" tabindex="0" data-t="t_text" class="on">Modify Info and Appearance</button><button role="tab" id="tb_qr" aria-controls="t_qr" aria-selected="false" tabindex="-1" data-t="t_qr" class="dbg-only">QR</button><button role="tab" id="tb_logo" aria-controls="t_logo" aria-selected="false" tabindex="-1" data-t="t_logo" class="dbg-only">Logo</button><button role="tab" id="tb_box" aria-controls="t_box" aria-selected="false" tabindex="-1" data-t="t_box" class="dbg-only">Box</button><button role="tab" id="tb_top" aria-controls="t_top" aria-selected="false" tabindex="-1" data-t="t_top" class="dbg-only">Top of box</button><button role="tab" id="tb_dbg" aria-controls="t_dbg" aria-selected="false" tabindex="-1" data-t="t_dbg" class="dbg-only">Debug</button></div></div>
 
   <div class="editor-body">
 
@@ -3690,13 +3690,10 @@ html :is(.editor-dialog,#_) .ed-foot{max-height:30vh;overflow-y:auto;padding-top
 <p class="current-photo-hint" id="rowNote"></p>
 </section>
   <section class="editor-section">
-<h3><span class="br">&lt;</span>Khaki<span class="br">&gt;</span></h3>
-<label class="pixel-mode-toggle" for="khaki"><input type="checkbox" data-s="khaki" id="khaki">Khaki background</label>
-<p class="current-photo-hint" style="margin:8px 0 0">Turn off for printing on coloured card stock. This switch and the card colour are shared with the front of the card.</p>
-</section>
-<section class="editor-section">
 <h3><span class="br">&lt;</span>Colours<span class="br">&gt;</span></h3>
 <div class="grid5" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="field"><label for="c_fg">Text</label><input type="color" id="c_fg" data-s="fg"></div><div class="field"><label for="c_ac">Accent</label><input type="color" id="c_ac" data-s="ac"></div><div class="field dbg-only"><label for="c_qf">QR dots</label><input type="color" id="c_qf" data-s="qf"></div><div class="field dbg-only"><label for="c_qb">QR paper</label><input type="color" id="c_qb" data-s="qb"></div></div>
+<label class="pixel-mode-toggle" for="khaki" style="margin-top:12px"><input type="checkbox" data-s="khaki" id="khaki">Khaki background</label>
+<p class="current-photo-hint" style="margin:8px 0 0">Turn off for printing on coloured card stock. This switch and the card colour are shared with the front of the card.</p>
 </section>
 <section class="editor-section danger-zone">
 <h3><span class="br">&lt;</span>Game Over<span class="br">&gt;</span></h3>
@@ -3743,7 +3740,7 @@ html :is(.editor-dialog,#_) .ed-foot{max-height:30vh;overflow-y:auto;padding-top
 </section>
   </div>
 
-  <div class="tab" id="t_top" role="tabpanel" aria-labelledby="tb_top">
+  <div class="tab dbg-only" id="t_top" role="tabpanel" aria-labelledby="tb_top">
 <section class="editor-section">
 <h3><span class="br">&lt;</span>Panel<span class="br">&gt;</span></h3>
 <p class="ed-lead">The lid of the box has two panels. Each panel can have its own sticker, and both show on the box at the same time. The warning label is a small strip along the seam of each panel, and stickers stay clear of it. Choose the panel you want to change. A sticker always stays inside its own panel, so the two stickers never overlap.</p>
