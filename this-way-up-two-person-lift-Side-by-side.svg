@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 256" width="512" height="256">
+  <defs>
+    <!-- Explicit vertically mirrored vector mask around x=384 for clean rendering in all SVG editors and printers -->
+    <mask id="solid-box-arm-gap">
+      <rect x="268" y="12" width="232" height="232" fill="#ffffff"/>
+      <!-- Left Arm Cutout -->
+      <path d="M 327 91 L 337.5 113.5 L 365.5 126.5"
+            fill="none" stroke="#000000" stroke-width="18.5"
+            stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Right Arm Cutout (Exact Vertical Axis Mirror across x=384) -->
+      <path d="M 441 91 L 430.5 113.5 L 402.5 126.5"
+            fill="none" stroke="#000000" stroke-width="18.5"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+
+  <!-- Left Icon: This Way Up -->
+  <g id="this-way-up">
+    <rect x="12" y="12" width="232" height="232" rx="16" fill="none" stroke="#000000" stroke-width="14"/>
+    <path d="M 83.5 44 L 49.5 91.5 H 68.5 V 175 H 98.5 V 91.5 H 117.5 Z" fill="#000000"/>
+    <path d="M 172.5 44 L 138.5 91.5 H 157.5 V 175 H 187.5 V 91.5 H 206.5 Z" fill="#000000"/>
+    <rect x="44" y="191" width="168" height="21" fill="#000000"/>
+  </g>
+
+  <!-- Right Icon: Two-Person Lift (Explicitly Vertically Mirrored across x=384) -->
+  <g id="two-person-lift">
+    <rect x="268" y="12" width="232" height="232" rx="16" fill="none" stroke="#000000" stroke-width="14"/>
+    <!-- 68x68 Square Solid Box Centered at x=384 -->
+    <rect x="350" y="78" width="68" height="68" fill="#000000" mask="url(#solid-box-arm-gap)"/>
+    <!-- Left Person -->
+    <circle cx="333" cy="64.5" r="13.4" fill="#000000"/>
+    <path d="
+      M 311.5 91
+      C 313.5 81, 328.5 80, 333.5 89
+      L 335 126
+      L 346.5 144.5
+      C 348.5 148, 349.5 152, 349.5 156.5
+      L 349.5 197.5
+      A 7.5 7.5 0 0 1 334.5 197.5
+      L 334.5 161
+      L 311 134
+      C 307 129.5, 305.5 123, 306.5 116.5
+      Z" fill="#000000"/>
+    
+    <path d="
+      M 307 137.5
+      L 321.5 154.5
+      L 309.5 199.5
+      A 7.5 7.5 0 0 1 295 195.5
+      Z" fill="#000000"/>
+    
+    <path d="M 327 91 L 337.5 113.5 L 365.5 126.5"
+          fill="none" stroke="#000000" stroke-width="11.5"
+          stroke-linecap="round" stroke-linejoin="round"/>
+    
+    <!-- Right Person (Explicitly Mirrored across Vertical Centerline x=384) -->
+    
+    <circle cx="435" cy="64.5" r="13.4" fill="#000000"/>
+    <path d="
+      M 456.5 91
+      C 454.5 81, 439.5 80, 434.5 89
+      L 433 126
+      L 421.5 144.5
+      C 419.5 148, 418.5 152, 418.5 156.5
+      L 418.5 197.5
+      A 7.5 7.5 0 0 0 433.5 197.5
+      L 433.5 161
+      L 457 134
+      C 461 129.5, 462.5 123, 461.5 116.5
+      Z" fill="#000000"/>
+    <path d="
+      M 461 137.5
+      L 446.5 154.5
+      L 458.5 199.5
+      A 7.5 7.5 0 0 0 473 195.5
+      Z" fill="#000000"/>
+    <path d="M 441 91 L 430.5 113.5 L 402.5 126.5"
+          fill="none" stroke="#000000" stroke-width="11.5"
+          stroke-linecap="round" stroke-linejoin="round"/>
+
+  </g>
+</svg>

@@ -6681,7 +6681,8 @@ function sideImage(hx,hr,lg){   // your own picture in place of the right-side w
   var ar=S.sideAr||1,sc=(S.sideSize||100)/100,w=Math.min(.34,.3*ar)*sc,h=w/ar,pl=wlPlace(w,h,hr,lg),Rr=hx.R;
   sideImage.last=pl;
   if(!pl)return '';
-  var img='<image href="'+S.sideImg+'" x="'+pl.x.toFixed(4)+'" y="'+pl.y.toFixed(4)+'" width="'+(w*pl.k).toFixed(4)+'" height="'+(h*pl.k).toFixed(4)+'" preserveAspectRatio="xMidYMid meet"/>';
+  /* drawn 1000x larger and scaled back down, like the bottom left picture: Chromium leaves an SVG picture blank when its box is only a fraction of a unit */
+  var img='<g transform="scale(.001)"><image href="'+S.sideImg+'" x="'+(pl.x*1000).toFixed(1)+'" y="'+(pl.y*1000).toFixed(1)+'" width="'+(w*pl.k*1000).toFixed(1)+'" height="'+(h*pl.k*1000).toFixed(1)+'" preserveAspectRatio="xMidYMid meet"/></g>';
   if(S.sideStamp!==false)img=inkDefs(S.stkInk,'cibInkR',1)+'<g filter="url(#cibInkR)">'+img+'</g>';
   return '<g transform="matrix('+(.866025*Rr).toFixed(3)+' '+(-.5*Rr).toFixed(3)+' 0 '+Rr.toFixed(3)+' '+hx.cx.toFixed(2)+' '+hx.cy.toFixed(2)+')"><clipPath id="cibSideFace"><rect width="1" height="1"/></clipPath><g clip-path="url(#cibSideFace)">'+img+'</g></g>';
 }
